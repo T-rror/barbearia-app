@@ -106,3 +106,14 @@ test('customer: history, reschedule, cancellation and logout',async({page})=>{
  await page.getByRole('button',{name:'Cancelar reserva'}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page.getByText('Cancelado',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/signin$/);
 });
+
+test('catalog: displays configured service and team without invented prices',async({page})=>{
+ await page.route('**/catalog/services',r=>r.fulfill({status:200,headers:cors,json:[{id:'s1',name:'Corte teste',priceCents:4500,durationMinutes:40}]}));
+ await page.route('**/catalog/professionals',r=>r.fulfill({status:200,headers:cors,json:[{id:'p1',name:'Profissional teste'}]}));
+ await page.goto('/catalogo');await expect(page.getByRole('heading',{name:'Corte teste'})).toBeVisible();
+ await expect(page.getByText(/45,00/)).toBeVisible();await expect(page.getByText('40 minutos')).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Profissional teste'})).toBeVisible();await noOverflow(page);
+});
+test('admin catalog: customer cannot access management',async({page})=>{
+ await mockApi(page);await seed(page);await page.goto('/admin/catalogo');await expect(page).toHaveURL(/\/signin$/);
+});
