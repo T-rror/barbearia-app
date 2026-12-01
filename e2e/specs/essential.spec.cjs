@@ -61,7 +61,29 @@ test('admin: create, complete, cancel and logout',async({page})=>{
   await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();await noOverflow(page);
   await page.getByRole('button',{name:'Concluir agendamento'}).click();await page.getByRole('button',{name:'Concluídos',exact:true}).click();await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Novo agendamento'}).click();await page.getByPlaceholder('Nome').fill('Novo Cliente');await page.getByPlaceholder('Telefone').fill('21999999999');await page.getByPlaceholder('Serviço').fill('Corte');await page.locator('input[type=date]').fill('2030-01-01');await page.locator('input[type=time]').fill('10:00');
-  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Criar',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Criar',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Cancelar agendamento'}).click();await page.getByRole('button',{name:'Cancelados',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Sair'}).click();await expect(page).toHaveURL(/\/signin$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
+});
+
+test('booking: availability network error is recoverable without exposing fake slots',async({page})=>{
+ await mockApi(page);await seed(page);let fail=true;
+ await page.route('**/appointment/by-date/**',r=>r.fulfill({status:fail?503:200,headers:cors,json:fail?{message:'Unavailable'}:[]}));
+ await page.goto('/agendamento');await expect(page.getByRole('alert')).toContainText('Não foi possível consultar');
+ await expect(page.getByRole('button',{name:'Agendar',exact:true})).toBeDisabled();
+ fail=false;await page.getByRole('button',{name:'Tentar novamente'}).click();
+ await page.getByLabel('Data',{exact:true}).fill('2030-01-01');await expect(page.getByLabel('Horário')).toBeEnabled();
+});
+test('booking: slot becomes occupied before confirmation',async({page})=>{
+ await mockApi(page);await seed(page);
+ await page.route('**/appointment/check?*',r=>r.fulfill({status:200,headers:cors,json:{exists:true}}));
+ await page.goto('/agendamento');await page.getByLabel('Data',{exact:true}).fill('2030-01-01');
+ await page.getByLabel('Horário').selectOption('09:40');await page.getByLabel('Serviço').selectOption('corte');
+ await page.getByRole('button',{name:'Agendar',exact:true}).click();await expect(page.getByRole('alert')).toContainText('indisponível');
+ await expect(page.getByLabel('Horário')).toHaveValue('');
+});
+test('login: password visibility and keyboard labels',async({page})=>{
+ await page.goto('/signin');const password=page.getByLabel('Senha',{exact:true});await password.fill('example-password');
+ await expect(password).toHaveAttribute('type','password');await page.getByRole('button',{name:'Mostrar senha',exact:true}).click();
+ await expect(password).toHaveAttribute('type','text');await page.getByRole('button',{name:'Ocultar senha',exact:true}).click();await expect(password).toHaveAttribute('type','password');
 });
