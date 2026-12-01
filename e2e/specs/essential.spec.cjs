@@ -27,7 +27,7 @@ test('home: navigation, responsive layout and accessibility',async({page},info)=
   await noOverflow(page);
   const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); expect(result.violations).toEqual([]);
   await page.screenshot({path:info.outputPath('home.png'),fullPage:true});
-  await page.getByRole('link',{name:'Agendar horário'}).click(); await expect(page).toHaveURL(/\/signup$/);
+  await page.getByRole('link',{name:'Agendar horário'}).click(); await expect(page).toHaveURL(/\/agendamento$/);
 });
 test('login: required fields and invalid credentials',async({page})=>{
   await mockApi(page); await page.goto('/signin'); await page.getByRole('button',{name:'Entrar'}).click();
