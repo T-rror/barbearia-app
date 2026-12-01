@@ -12,7 +12,7 @@ export default function Formulario({onSubmit,register,handleSubmit,errors,verifi
    <div role="status" className="space-y-4 rounded-2xl border border-stone-700 bg-[#10100f] p-5">
      <CheckCircle2 className="h-10 w-10 text-[#eab77a]" aria-hidden="true"/>
      <p className="text-xl font-bold">{name}</p><p className="text-stone-300">{displayDate(receipt.date)} · {receipt.time}</p>
-   </div><Link href="/" className="ui-primary mt-6">Voltar ao início</Link>
+   </div><Link href="/meus-agendamentos" className="ui-primary mt-6">Meus agendamentos</Link><Link href="/" className="ui-secondary mt-3">Voltar ao início</Link>
  </ExperienceShell>;
  return <ExperienceShell eyebrow="Sua reserva" title="Agendar corte" description="Escolha o serviço, a data e um horário disponível. Revise antes de confirmar.">
    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
