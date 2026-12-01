@@ -31,7 +31,7 @@ export default function Saldacao() {
           <div className="absolute bottom-0 flex w-full items-center gap-4 p-6"><img src="/imagens/logo.png" alt="" className="h-16 w-16 rounded-full bg-black/80 object-contain p-2"/><div><p className="text-sm text-stone-300">Bem-vindo à</p><p className="text-xl font-bold">Barbearia da Neguinha</p></div></div>
         </div>
       </section>
-      <footer className="mx-auto max-w-7xl border-t border-white/10 px-5 py-6 text-sm text-stone-400 sm:px-10">Barbearia da Neguinha · Agendamento online</footer>
+      <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-10"><div className="border-t border-white/10 pt-8"><p className="text-xs font-semibold uppercase tracking-[.2em] text-[#eab77a]">O cuidado está nos detalhes</p><h2 className="mt-3 text-3xl font-bold tracking-tight">Encontre seu estilo.</h2><div className="mt-6 grid gap-3 sm:grid-cols-3">{[["Cortes","Do clássico ao contemporâneo."],["Barba","Acabamento e cuidado."],["Detalhes","Sobrancelha e outros serviços."]].map(([title,description],i)=><div key={title} className="rounded-2xl border border-stone-700 bg-[#1b1916] p-5"><p className="text-xs font-bold text-[#eab77a]">0{i+1}</p><h3 className="mt-4 text-xl font-bold">{title}</h3><p className="mt-2 text-sm text-stone-300">{description}</p></div>)}</div><p className="mt-5 text-sm text-stone-300">Consulte os serviços e horários no agendamento.</p></div></section><footer className="mx-auto max-w-7xl border-t border-white/10 px-5 py-6 text-sm text-stone-400 sm:px-10">Barbearia da Neguinha · Agendamento online</footer>
     </main>
   );
 }
