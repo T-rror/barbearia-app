@@ -59,10 +59,10 @@ test('admin: rejects anonymous and customer',async({page})=>{
 test('admin: create, complete, cancel and logout',async({page})=>{
   await mockApi(page,'ADMIN');await page.goto('/');await page.evaluate(t=>localStorage.setItem('token',t),token('ADMIN'));await page.goto('/admin');
   await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();await noOverflow(page);
-  await page.getByRole('button',{name:'Concluir agendamento'}).click();await page.getByRole('button',{name:'Concluídos',exact:true}).click();await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Concluir agendamento'}).click();await page.getByRole('button',{name:'Confirmar alteração'}).click();await page.getByRole('button',{name:'Concluídos',exact:true}).click();await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Novo agendamento'}).click();await page.getByPlaceholder('Nome').fill('Novo Cliente');await page.getByPlaceholder('Telefone').fill('21999999999');await page.getByPlaceholder('Serviço').fill('Corte');await page.locator('input[type=date]').fill('2030-01-01');await page.locator('input[type=time]').fill('10:00');
   await page.getByRole('button',{name:'Criar',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Cancelar agendamento'}).click();await page.getByRole('button',{name:'Cancelados',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Cancelar agendamento'}).click();await page.getByRole('button',{name:'Confirmar alteração'}).click();await page.getByRole('button',{name:'Cancelados',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Sair'}).click();await expect(page).toHaveURL(/\/signin$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
 });
 
