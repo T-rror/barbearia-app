@@ -3,11 +3,14 @@ on:
   push:
     branches: [chore/dependency-audit]
     paths: ['.github/workflows/security-remediation.yml']
+  pull_request:
+    branches: [chore/local-first-ci]
+    paths: ['.github/workflows/security-remediation.yml']
 permissions:
   contents: read
 jobs:
   resolve:
-    if: github.ref == 'refs/heads/chore/dependency-audit'
+    if: github.ref == 'refs/heads/chore/dependency-audit' || (github.event.pull_request.head.ref == 'chore/dependency-audit' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     permissions:
       contents: read
