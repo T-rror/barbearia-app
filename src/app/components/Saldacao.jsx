@@ -1,62 +1,37 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Scissors, CalendarDays, Clock3, ArrowRight } from "lucide-react";
 
 export default function Saldacao() {
-  const router = useRouter();
-
   return (
-    <section className="relative flex flex-col items-center justify-between min-h-screen bg-black overflow-hidden">
-      {/* Imagem principal */}
-      <div className="relative w-full h-[50vh]">
-        <img
-          src="/imagens/hero-full.png"
-          alt="Barbearia da Neguinha"
-          className="w-full h-full object-cover opacity-80"
-        />
-
-        {/* Logo sobreposta no final da imagem */}
-        <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 bg-black/80 p-5 rounded-full shadow-xl">
-          <img
-            src="/imagens/logo.png"
-            alt="Logo Barbearia da Neguinha"
-            className="w-24 md:w-28"
-          />
+    <main className="min-h-svh bg-[#10100f] text-[#f9f5ee]">
+      <header className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-6 sm:px-10">
+        <Link href="/" className="flex items-center gap-3 font-semibold tracking-tight">
+          <Scissors className="h-6 w-6 text-[#eab77a]" aria-hidden="true" />
+          <span>Barbearia da Neguinha</span>
+        </Link>
+        <Link href="/signin" className="rounded-full border border-white/25 px-5 py-2 text-sm font-medium hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#eab77a]">Entrar</Link>
+      </header>
+      <section className="mx-auto grid max-w-7xl gap-10 px-5 pb-12 pt-5 sm:px-10 lg:grid-cols-2 lg:items-center lg:py-16">
+        <div className="space-y-7">
+          <p className="text-xs font-semibold uppercase tracking-[.25em] text-[#eab77a]">Seu estilo, seu tempo</p>
+          <h1 className="max-w-xl text-5xl font-bold leading-[1.06] tracking-tight sm:text-6xl lg:text-7xl">Seu estilo revela sua <span className="text-[#eab77a]">atitude.</span></h1>
+          <p className="max-w-md text-lg leading-relaxed text-stone-300">Escolha seu serviço e organize seu próximo atendimento sem complicação.</p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/signup" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#eab77a] px-6 py-3 font-bold text-[#17130e] hover:bg-[#f2c894] focus-visible:outline-2 focus-visible:outline-white">Agendar horário <ArrowRight className="h-5 w-5" aria-hidden="true" /></Link>
+            <Link href="/signin" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 py-3 font-medium hover:bg-white/10">Já tenho conta</Link>
+          </div>
+          <div className="grid gap-4 border-t border-white/15 pt-6 sm:grid-cols-2">
+            <div className="flex items-start gap-3"><CalendarDays className="mt-1 h-5 w-5 shrink-0 text-[#eab77a]" aria-hidden="true"/><div><p className="font-semibold">Agendamento online</p><p className="text-sm text-stone-400">Escolha seu horário.</p></div></div>
+            <div className="flex items-start gap-3"><Clock3 className="mt-1 h-5 w-5 shrink-0 text-[#eab77a]" aria-hidden="true"/><div><p className="font-semibold">Sem complicação</p><p className="text-sm text-stone-400">Acesse pelo celular.</p></div></div>
+          </div>
         </div>
-      </div>
-
-      {/* Conteúdo central */}
-      <div className="flex flex-col items-center text-center px-6 mt-16 space-y-4">
-        {/* Título principal */}
-        <h1 className="text-4xl md:text-5xl font-bebas text-white leading-tight drop-shadow-lg">
-          Barbearia da{" "}
-          <span className="font-bold text-orange-500">Neguinha</span>
-        </h1>
-
-        {/* Subtítulo */}
-        <p className="font-poppins text-lg text-gray-300 max-w-md animate-fade-in">
-          Seu estilo revela sua atitude
-        </p>
-      </div>
-
-      {/* Botões */}
-      <div className="flex flex-col items-center w-full px-6 space-y-4 mb-8 mt-4">
-        <button
-          onClick={() => router.push("/signin")}
-          className="w-full max-w-md h-14 bg-black text-white rounded-2xl font-semibold hover:bg-gray-600 transition shadow-lg"
-        >
-          Login
-        </button>
-
-        <button
-          onClick={() => router.push("/signup")}
-          className="w-full max-w-md h-14 border-2 border-gray-500 text-orange-500 rounded-2xl font-semibold hover:bg-gray-600 hover:text-white transition"
-        >
-          Cadastre-se
-        </button>
-      </div>
-
-     
-    </section>
+        <div className="relative min-h-[340px] overflow-hidden rounded-[2rem] border border-white/10 bg-stone-900 sm:min-h-[460px]">
+          <img src="/imagens/hero-full.png" alt="Ambiente da Barbearia da Neguinha" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"/>
+          <div className="absolute bottom-0 flex w-full items-center gap-4 p-6"><img src="/imagens/logo.png" alt="" className="h-16 w-16 rounded-full bg-black/80 object-contain p-2"/><div><p className="text-sm text-stone-300">Bem-vindo à</p><p className="text-xl font-bold">Barbearia da Neguinha</p></div></div>
+        </div>
+      </section>
+      <footer className="mx-auto max-w-7xl border-t border-white/10 px-5 py-6 text-sm text-stone-400 sm:px-10">Barbearia da Neguinha · Agendamento online</footer>
+    </main>
   );
 }
