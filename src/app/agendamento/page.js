@@ -31,9 +31,12 @@ export default function FormularioAgendamento() {
   };
   const verificarHorariosDisponiveis = async (dataSelecionada) => {
   try {
+    const token = localStorage.getItem("token");
     const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/appointment/by-date/${dataSelecionada}`
+      `${process.env.NEXT_PUBLIC_API_URL}/appointment/by-date/${dataSelecionada}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
     );
+    if (!response.ok) throw new Error("Não foi possível consultar horários");
     const data = await response.json();
     const agendamentos = Array.isArray(data) ? data : data.agendamentos ?? [];
 
@@ -72,7 +75,7 @@ export default function FormularioAgendamento() {
 
  const onSubmit = async (data) => {
   try {
-    console.log("Dados do formulário:", data);
+
 
     
 
@@ -95,7 +98,7 @@ export default function FormularioAgendamento() {
     const token = localStorage.getItem("token");
     if (!token) {
       alert("Você precisa estar logado para agendar.");
-      router.push("/login");
+      router.push("/signin");
       return;
     }
 
