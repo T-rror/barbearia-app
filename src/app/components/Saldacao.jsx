@@ -17,8 +17,8 @@ export default function Saldacao() {
           <h1 className="max-w-xl text-5xl font-bold leading-[1.06] tracking-tight sm:text-6xl lg:text-7xl">Seu estilo revela sua <span className="text-[#eab77a]">atitude.</span></h1>
           <p className="max-w-md text-lg leading-relaxed text-stone-300">Escolha seu serviço e organize seu próximo atendimento sem complicação.</p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#eab77a] px-6 py-3 font-bold text-[#17130e] hover:bg-[#f2c894] focus-visible:outline-2 focus-visible:outline-white">Agendar horário <ArrowRight className="h-5 w-5" aria-hidden="true" /></Link>
-            <Link href="/signin" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 py-3 font-medium hover:bg-white/10">Já tenho conta</Link>
+            <Link href="/agendamento" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#eab77a] px-6 py-3 font-bold text-[#17130e] hover:bg-[#f2c894] focus-visible:outline-2 focus-visible:outline-white">Agendar horário <ArrowRight className="h-5 w-5" aria-hidden="true" /></Link>
+            <Link href="/signin" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 py-3 font-medium hover:bg-white/10">Já tenho conta</Link><Link href="/meus-agendamentos" className="ui-secondary text-sm">Minhas reservas</Link>
           </div>
           <div className="grid gap-4 border-t border-white/15 pt-6 sm:grid-cols-2">
             <div className="flex items-start gap-3"><CalendarDays className="mt-1 h-5 w-5 shrink-0 text-[#eab77a]" aria-hidden="true"/><div><p className="font-semibold">Agendamento online</p><p className="text-sm text-stone-400">Escolha seu horário.</p></div></div>
