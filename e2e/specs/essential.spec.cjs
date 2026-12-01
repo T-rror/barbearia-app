@@ -1,0 +1,68 @@
+const { test, expect } = require('@playwright/test');
+const { AxeBuilder } = require('@axe-core/playwright');
+const token = (role) => [Buffer.from('{}').toString('base64url'), Buffer.from(JSON.stringify({id:'fixture',name:'Teste',role,exp:4102444800})).toString('base64url'), 'fixture'].join('.');
+const cors = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS','access-control-allow-headers':'authorization,content-type'};
+async function mockApi(page, role='CLIENTE') {
+  let pending = [{id:'fixture-1',name:'Cliente Teste',phone:'21999999999',service:'Corte',date:'2030-01-01',time:'09:00'}], completed=[], cancelled=[];
+  await page.route('http://localhost:3001/**', async route => {
+    const req=route.request(), path=new URL(req.url()).pathname, method=req.method();
+    const reply=(json,status=200)=>route.fulfill({status,headers:cors,json});
+    if(method==='OPTIONS') return route.fulfill({status:204,headers:cors});
+    if(path==='/auth/signup') return reply({id:'fixture'},201);
+    if(path==='/auth/signin') return req.postDataJSON().password==='wrong' ? reply({message:'Invalid credentials'},401) : reply({accessToken:token(role),role},201);
+    if(path==='/auth/me') return reply({role});
+    if(path.startsWith('/appointment/by-date/')) return reply([{time:'09:00'}]);
+    if(path==='/appointment/check') return reply({exists:false});
+    if(path==='/appointment' && method==='GET') return reply({pendentes:pending,concluidos:completed,cancelados:cancelled});
+    if(path==='/appointment' && method==='POST') return reply({message:'ok'},201);
+    if(path==='/appointment/admin') { pending.push({...req.postDataJSON(),id:'fixture-2'}); return reply({message:'ok'},201); }
+    if(path.endsWith('/concluir') || path.endsWith('/cancelar')) { const id=path.split('/')[2]; const item=pending.find(x=>x.id===id); pending=pending.filter(x=>x.id!==id); if(item) (path.endsWith('/concluir')?completed:cancelled).push(item); return reply({success:true}); }
+    return reply({message:'Unexpected route'},404);
+  });
+}
+async function seed(page,role='CLIENTE') { await page.addInitScript(t=>localStorage.setItem('token',t),token(role)); }
+async function noOverflow(page) { expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1)).toBeTruthy(); }
+test('home: navigation, responsive layout and accessibility',async({page},info)=>{
+  await page.goto('/'); await expect(page.getByRole('heading',{level:1})).toBeVisible();
+  await noOverflow(page);
+  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze(); expect(result.violations).toEqual([]);
+  await page.screenshot({path:info.outputPath('home.png'),fullPage:true});
+  await page.getByRole('link',{name:'Agendar horário'}).click(); await expect(page).toHaveURL(/\/signup$/);
+});
+test('login: required fields and invalid credentials',async({page})=>{
+  await mockApi(page); await page.goto('/signin'); await page.getByRole('button',{name:'Entrar'}).click();
+  await expect(page.getByText('Informe seu e-mail')).toBeVisible();
+  await page.getByLabel('E-mail',{exact:true}).fill('test@example.test'); await page.getByLabel('Senha',{exact:true}).fill('wrong');
+  const dialog=page.waitForEvent('dialog').then(async d=>{expect(d.message()).toContain('incorretos');await d.accept();});
+  await page.getByRole('button',{name:'Entrar'}).click(); await dialog; await expect(page).toHaveURL(/\/signin$/);
+});
+test('login: customer redirected to booking',async({page})=>{
+  await mockApi(page); await page.goto('/signin'); await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');await page.getByLabel('Senha',{exact:true}).fill('example-password');await page.getByRole('button',{name:'Entrar'}).click();await expect(page).toHaveURL(/\/agendamento$/);
+});
+test('signup: password mismatch then automatic login',async({page})=>{
+  await mockApi(page);await page.goto('/signup');await noOverflow(page);
+  for(const [label,value] of [['Nome','Cliente Teste'],['Telefone','21999999999'],['E-mail','test@example.test'],['Senha','example-password'],['Confirmar senha','different']]) await page.getByLabel(label,{exact:true}).fill(value);
+  await page.getByRole('button',{name:'Criar Conta'}).click();await expect(page.getByText('Senhas não coincidem')).toBeVisible();
+  await page.getByLabel('Confirmar senha',{exact:true}).fill('example-password');await page.getByRole('button',{name:'Criar Conta'}).click();await expect(page).toHaveURL(/\/agendamento$/);
+});
+test('booking: excludes occupied slot and submits selected service',async({page})=>{
+  await mockApi(page);await seed(page);await page.goto('/agendamento');await noOverflow(page);
+  await page.getByLabel('Data',{exact:true}).fill('2030-01-01');await expect(page.getByLabel('Horário').locator('option[value="09:40"]')).toHaveCount(1);await expect(page.getByLabel('Horário').locator('option[value="09:00"]')).toHaveCount(0);
+  await page.getByLabel('Horário').selectOption('09:40');await page.getByLabel('Serviço').selectOption('corte');
+  const request=page.waitForRequest(r=>r.url().endsWith('/appointment')&&r.method()==='POST');
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Agendar',exact:true}).click();
+  expect((await request).postDataJSON()).toEqual({date:'2030-01-01',time:'09:40',service:'corte'});await expect(page).toHaveURL(/\/$/);
+});
+test('admin: rejects anonymous and customer',async({page})=>{
+  await page.goto('/admin');await expect(page).toHaveURL(/\/signin$/);
+  await seed(page);await page.goto('/admin');await expect(page).toHaveURL(/\/signin$/);
+});
+test('admin: create, complete, cancel and logout',async({page})=>{
+  await mockApi(page,'ADMIN');await page.goto('/');await page.evaluate(t=>localStorage.setItem('token',t),token('ADMIN'));await page.goto('/admin');
+  await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();await noOverflow(page);
+  await page.getByRole('button',{name:'Concluir agendamento'}).click();await page.getByRole('button',{name:'Concluídos',exact:true}).click();await expect(page.getByText('Cliente Teste',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Novo agendamento'}).click();await page.getByPlaceholder('Nome').fill('Novo Cliente');await page.getByPlaceholder('Telefone').fill('21999999999');await page.getByPlaceholder('Serviço').fill('Corte');await page.locator('input[type=date]').fill('2030-01-01');await page.locator('input[type=time]').fill('10:00');
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Criar',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Cancelar agendamento'}).click();await page.getByRole('button',{name:'Cancelados',exact:true}).click();await expect(page.getByText('Novo Cliente',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Sair'}).click();await expect(page).toHaveURL(/\/signin$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
+});
