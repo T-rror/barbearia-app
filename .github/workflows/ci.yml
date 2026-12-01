@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, chore/local-first-ci, feat/editorial-ux]
+    branches: [main, chore/local-first-ci, feat/editorial-ux, fix/booking-hours-tdd]
   workflow_dispatch:
 permissions:
   contents: read
