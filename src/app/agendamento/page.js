@@ -4,13 +4,20 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import Formulario from "../components/agendamento/Formulario";
 
-const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const today = () => {
+ const parts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ return parts.year+"-"+parts.month+"-"+parts.day;
+};
 export default function FormularioAgendamento(){
  const router=useRouter();
  const {register,handleSubmit,setValue,watch,formState:{errors,isSubmitting}}=useForm({defaultValues:{date:today(),time:"",service:""}});
  const [slots,setSlots]=useState([]),[state,setState]=useState("loading"),[notice,setNotice]=useState(""),[receipt,setReceipt]=useState(null);
  const seq=useRef(0);
- useEffect(()=>{try{const draft=JSON.parse(sessionStorage.getItem("bookingDraft")||"null");if(draft?.date>=today()&&draft.service){setValue("date",draft.date);setValue("service",draft.service);load(draft.date,draft.time);}}catch{}},[]);
+ useEffect(()=>{
+   let draft=null;try{draft=JSON.parse(sessionStorage.getItem("bookingDraft")||"null");}catch{}
+   if(draft?.date>=today()&&draft.service){setValue("date",draft.date);setValue("service",draft.service);load(draft.date,draft.time);}
+   else load(today());
+ },[]);
  async function load(date,preferred){
    const current=++seq.current;
    setSlots([]);setValue("time","");setNotice("");setState("loading");
@@ -21,10 +28,11 @@ export default function FormularioAgendamento(){
      if(!res.ok) throw new Error("availability");
      const data=await res.json();
      const list=Array.isArray(data)?data:data.agendamentos;
-     if(!Array.isArray(list)) throw new Error("invalid availability response");
+     if(!Array.isArray(list)||list.some(a=>!a||typeof a.time!=="string"||!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time))) throw new Error("invalid availability response");
      const occupied=new Set(list.map(a=>a.time));
      const result=[];
-     for(let i=540;i<=1080;i+=40){
+     const duration=40; // legacy single-chair slot duration; server-owned schedules planned in SaaS V1
+     for(let i=540;i+duration<=1080;i+=duration){
        const h=String(Math.floor(i/60)).padStart(2,"0")+":"+String(i%60).padStart(2,"0");
        if(!occupied.has(h)&&new Date(date+"T"+h+":00-03:00").getTime()>Date.now()+600000) result.push(h);
      }

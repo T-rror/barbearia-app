@@ -117,3 +117,18 @@ test('catalog: displays configured service and team without invented prices',asy
 test('admin catalog: customer cannot access management',async({page})=>{
  await mockApi(page);await seed(page);await page.goto('/admin/catalogo');await expect(page).toHaveURL(/\/signin$/);
 });
+
+test('booking hours: a 40-minute appointment must finish before closing',async({page})=>{
+ await mockApi(page);await page.goto('/agendamento');
+ await page.getByLabel('Data',{exact:true}).fill('2030-01-01');
+ const time=page.getByLabel('Horário');
+ await expect(time.locator('option[value="17:00"]')).toHaveCount(1);
+ await expect(time.locator('option[value="17:40"]')).toHaveCount(0);
+});
+test('booking hours: malformed availability must not expose free slots',async({page})=>{
+ await mockApi(page);
+ await page.route('**/appointment/by-date/**',r=>r.fulfill({status:200,headers:cors,json:[{time:null}]}));
+ await page.goto('/agendamento');await page.getByLabel('Data',{exact:true}).fill('2030-01-01');
+ await expect(page.getByRole('main').getByRole('alert')).toContainText('Não foi possível consultar');
+ await expect(page.getByLabel('Horário')).toBeDisabled();
+});
