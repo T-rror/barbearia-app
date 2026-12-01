@@ -23,7 +23,7 @@ export default function Formulario({
   }, []);
 
   return (
-    <section className="relative flex flex-col items-center justify-between min-h-screen bg-black overflow-hidden px-6">
+    <section className="relative flex flex-col items-center justify-start min-h-svh bg-[#10100f] text-stone-100 overflow-hidden px-6 pb-10">
       {/* Status Bar / topo */}
       <div className="w-full h-10 bg-black"></div>
 
@@ -31,11 +31,11 @@ export default function Formulario({
       <img
         src="/imagens/logo.png"
         alt="Logo Barbearia"
-        className="w-16 md:w-20 mt-6 mb-6 transform scale-x-[-1]"
+        className="w-16 md:w-20 mt-6 mb-6 object-contain"
       />
 
       {/* Título */}
-      <h1 className="text-3xl md:text-4xl font-bold text-gray-900 text-center mb-8">
+      <h1 className="text-3xl md:text-4xl font-bold text-stone-100 text-center mb-8">
         Agendar Corte
       </h1>
 
@@ -46,19 +46,21 @@ export default function Formulario({
       >
         {/* Data */}
         <input
+          aria-label="Data"
           {...register("date", { required: "A data é obrigatória" })}
           type="date"
           min={hoje}
           defaultValue={hoje}
-          onChange={(e) => verificarHorariosDisponiveis(e.target.value)}
-          className="w-full h-14 px-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 text-gray-900"
+          onChange={(e) => { register("date").onChange(e); verificarHorariosDisponiveis(e.target.value); }}
+          className="w-full h-14 px-4 border border-stone-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 text-stone-100"
         />
-        {errors.date && <p className="text-red-500 text-sm">{errors.date.message}</p>}
+        {errors.date && <p className="text-red-300 text-sm">{errors.date.message}</p>}
 
         {/* Horário */}
         <select
+          aria-label="Horário"
           {...register("time", { required: "A hora é obrigatória" })}
-          className="w-full h-14 px-4 border border-gray-300 rounded-md bg-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="w-full h-14 px-4 border border-stone-600 rounded-md bg-black text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
         >
           <option value="">Horários disponíveis</option>
           {horariosDisponiveis.map((hora) => (
@@ -68,16 +70,17 @@ export default function Formulario({
           ))}
         </select>
         {horariosDisponiveis.length === 0 && (
-          <p className="text-red-500 text-sm">
+          <p className="text-red-300 text-sm">
             Nenhum horário disponível para essa data.
           </p>
         )}
-        {errors.time && <p className="text-red-500 text-sm">{errors.time.message}</p>}
+        {errors.time && <p className="text-red-300 text-sm">{errors.time.message}</p>}
 
         {/* Serviço */}
         <select
+          aria-label="Serviço"
           {...register("service", { required: "O serviço é obrigatório" })}
-          className="w-full h-14 px-4 border border-gray-300 rounded-md bg-black text-gray-900 focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="w-full h-14 px-4 border border-stone-600 rounded-md bg-black text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
         >
           <option value="">Selecione o serviço</option>
           <option value="corte">Corte do Jaca</option>
@@ -93,21 +96,21 @@ export default function Formulario({
           <option value="nevou">Nevou</option>
         </select>
         {errors.service && (
-          <p className="text-red-500 text-sm">{errors.service.message}</p>
+          <p className="text-red-300 text-sm">{errors.service.message}</p>
         )}
 
         {/* Botão Agendar */}
         <button
           type="submit"
-          className="w-full h-14 bg-black text-white rounded-2xl font-semibold hover:bg-gray-800 transition"
+          className="w-full h-14 bg-[#eab77a] text-[#17130e] rounded-2xl font-semibold hover:bg-[#f2c894] transition"
         >
           Agendar
         </button>
 
         {/* Mensagem informativa */}
-        <p className="text-center text-gray-500 text-sm mt-2">
+        <p className="text-center text-stone-400 text-sm mt-2">
           Lembre-se de chegar{" "}
-          <span className="font-semibold text-orange-500">10 minutos antes</span> do horário marcado.
+          <span className="font-semibold text-[#eab77a]">10 minutos antes</span> do horário marcado.
         </p>
       </form>
 
