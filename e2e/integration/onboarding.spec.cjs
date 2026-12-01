@@ -36,3 +36,15 @@ test('real API: create account, workspace, duplicate slug, publish, isolation an
  await page.goto('/painel/configuracao');await page.getByRole('button',{name:'Sair',exact:true}).click();
  await expect(page).toHaveURL(/\/comece$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
 });
+
+test('real API: CORS accepts configured origin only, unauthenticated access rejected',async({request})=>{
+ const origin='http://127.0.0.1:3000';
+ const preflight=await request.fetch(API+'/workspaces',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
+ expect(preflight.status()).toBe(204);
+ expect(preflight.headers()['access-control-allow-origin']).toBe(origin);
+ const denied=await request.fetch(API+'/workspaces',{method:'OPTIONS',headers:{Origin:'https://untrusted.example','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
+ expect(denied.headers()['access-control-allow-origin']).toBeUndefined();
+ expect((await request.get(API+'/workspaces/mine')).status()).toBe(401);
+ expect((await request.post(API+'/workspaces',{data:{name:'Invalid',slug:'valid-slug'}})).status()).toBe(401);
+ expect((await request.get(API+'/workspaces/mine',{headers:{Authorization:'Bearer invalid'}})).status()).toBe(401);
+});
