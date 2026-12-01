@@ -11,7 +11,7 @@ const schema = yup.object({
   name: yup.string().required("Informe seu nome"),
   phone: yup.string().required("Informe seu telefone"),
   email: yup.string().email("E-mail inválido").required("Informe seu e-mail"),
-  password: yup.string().min(6, "Mínimo de 6 caracteres").required("Informe sua senha"),
+  password: yup.string().min(8, "Mínimo de 8 caracteres").required("Informe sua senha").test("bcrypt-bytes", "Senha deve ter até 72 bytes", value => !value || new TextEncoder().encode(value).length <= 72),
   confirmPassword: yup
     .string()
     .oneOf([yup.ref("password")], "Senhas não coincidem")

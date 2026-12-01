@@ -1,0 +1,41 @@
+name: Security lockfile remediation
+on:
+  push:
+    branches: [chore/dependency-audit]
+    paths: ['.github/workflows/security-remediation.yml']
+  pull_request:
+    branches: [chore/local-first-ci]
+    paths: ['.github/workflows/security-remediation.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/chore/dependency-audit' || (github.event.pull_request.head.ref == 'chore/dependency-audit' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Resolve patched packages without lifecycle scripts
+        run: |
+          if git grep -n -i colorthief -- src; then echo 'colorthief still used'; exit 1; fi
+          npm uninstall colorthief --package-lock-only --ignore-scripts
+          npm install --package-lock-only --ignore-scripts 'next@^16.4.5' 'axios@^1.20.0'
+          npm audit fix --package-lock-only --ignore-scripts --omit=dev || true
+          npm audit --omit=dev --json > npm-audit-remediated.json || true
+      - name: Upload proposed lockfile and audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: security-remediation
+          path: |
+            package.json
+            package-lock.json
+            npm-audit-remediated.json
+      - name: Require zero high and critical vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
