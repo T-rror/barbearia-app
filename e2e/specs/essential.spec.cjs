@@ -33,8 +33,7 @@ test('login: required fields and invalid credentials',async({page})=>{
   await mockApi(page); await page.goto('/signin'); await page.getByRole('button',{name:'Entrar'}).click();
   await expect(page.getByText('Informe seu e-mail')).toBeVisible();
   await page.getByLabel('E-mail',{exact:true}).fill('test@example.test'); await page.getByLabel('Senha',{exact:true}).fill('wrong');
-  const dialog=page.waitForEvent('dialog').then(async d=>{expect(d.message()).toContain('incorretos');await d.accept();});
-  await page.getByRole('button',{name:'Entrar'}).click(); await dialog; await expect(page).toHaveURL(/\/signin$/);
+  await page.getByRole('button',{name:'Entrar'}).click(); await expect(page.getByRole('alert')).toContainText('incorretos'); await expect(page).toHaveURL(/\/signin$/);
 });
 test('login: customer redirected to booking',async({page})=>{
   await mockApi(page); await page.goto('/signin'); await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');await page.getByLabel('Senha',{exact:true}).fill('example-password');await page.getByRole('button',{name:'Entrar'}).click();await expect(page).toHaveURL(/\/agendamento$/);
@@ -50,8 +49,8 @@ test('booking: excludes occupied slot and submits selected service',async({page}
   await page.getByLabel('Data',{exact:true}).fill('2030-01-01');await expect(page.getByLabel('Horário').locator('option[value="09:40"]')).toHaveCount(1);await expect(page.getByLabel('Horário').locator('option[value="09:00"]')).toHaveCount(0);
   await page.getByLabel('Horário').selectOption('09:40');await page.getByLabel('Serviço').selectOption('corte');
   const request=page.waitForRequest(r=>r.url().endsWith('/appointment')&&r.method()==='POST');
-  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Agendar',exact:true}).click();
-  expect((await request).postDataJSON()).toEqual({date:'2030-01-01',time:'09:40',service:'corte'});await expect(page).toHaveURL(/\/$/);
+  await page.getByRole('button',{name:'Agendar',exact:true}).click();
+  expect((await request).postDataJSON()).toEqual({date:'2030-01-01',time:'09:40',service:'corte'});await expect(page.getByRole('heading',{name:'Agendamento realizado!'})).toBeVisible();
 });
 test('admin: rejects anonymous and customer',async({page})=>{
   await page.goto('/admin');await expect(page).toHaveURL(/\/signin$/);
