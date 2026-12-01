@@ -1,12 +1,10 @@
 "use client";
-import { useEffect } from "react";
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Clock3, Scissors } from "lucide-react";
 import ExperienceShell from "../ExperienceShell";
 const services=[["corte","Corte do Jaca"],["corte-americano","Corte Americano"],["corte-simples","Corte Simples"],["modelado","Corte Modelado"],["tesoura","Tesoura"],["barba","Barba Simples"],["barba-modelada","Barba Modelada"],["sobrancelha","Sobrancelha"],["pretinho","Pretinho"],["reflexo","Reflexo"],["nevou","Nevou"]];
 const displayDate=v=>v?.split("-").reverse().join("/");
 export default function Formulario({onSubmit,register,handleSubmit,errors,verificarHorariosDisponiveis,horariosDisponiveis,isSubmitting,state,notice,receipt,selection,today}){
- useEffect(()=>{verificarHorariosDisponiveis(today);},[]);
  const name=services.find(s=>s[0]===(receipt?.service||selection.service))?.[1];
  if(receipt)return <ExperienceShell eyebrow="Reserva enviada" title="Agendamento realizado!" description="Seu horário foi registrado. Chegue 10 minutos antes.">
    <div role="status" className="space-y-4 rounded-2xl border border-stone-700 bg-[#10100f] p-5">
