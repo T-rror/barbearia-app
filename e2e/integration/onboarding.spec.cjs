@@ -1,7 +1,14 @@
 const {test,expect}=require('@playwright/test');
 const crypto=require('node:crypto');
-const API='http://localhost:3001';
+const LIVE=process.env.TEST_VERCEL_PREVIEW==='1';
+const API=LIVE?'https://barbearia-api-preview-mateus-projects-4fb9ed17.vercel.app':'http://localhost:3001';
+const FRONT=LIVE?'https://barbearia-app-preview.vercel.app':'http://127.0.0.1:3000';
 test('real API: create account, workspace, duplicate slug, publish, isolation and logout',async({page,request})=>{
+ if(LIVE)await page.route('**/*',async route=>{
+   const req=route.request();
+   if(['POST','PATCH','PUT','DELETE'].includes(req.method())&&new URL(req.url()).origin!==API)return route.abort();
+   return route.continue();
+ });
  const suffix=crypto.randomUUID().slice(0,12),slug='test-'+suffix,email=slug+'@example.test',password='fixture-password-123';
  await page.goto('/comece');
  for(const [label,value] of [['Nome','Barbeiro Teste'],['Telefone','21999999999'],['E-mail',email],['Senha',password],['Confirmar senha',password]])await page.getByLabel(label,{exact:true}).fill(value);
@@ -38,7 +45,7 @@ test('real API: create account, workspace, duplicate slug, publish, isolation an
 });
 
 test('real API: CORS accepts configured origin only, unauthenticated access rejected',async({request})=>{
- const origin='http://127.0.0.1:3000';
+ const origin=FRONT;
  const preflight=await request.fetch(API+'/workspaces',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
  expect(preflight.status()).toBe(204);
  expect(preflight.headers()['access-control-allow-origin']).toBe(origin);
