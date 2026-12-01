@@ -58,6 +58,7 @@ export default function AdminPage() {
     if (!token) return (window.location.href = "/signin");
 
     const payload = decodeJWT(token);
+    if (!payload || !["ADMIN", "BARBEIRO"].includes(payload.role) || payload.exp * 1000 <= Date.now()) return (window.location.href = "/signin");
 
     setUserInfo({
       name: payload?.name || "Admin",
@@ -149,6 +150,7 @@ export default function AdminPage() {
         {/* Ícones da sidebar */}
         <button
           className={`p-3 rounded-xl ${abaAtiva === "pendentes" ? "bg-orange-600" : "bg-gray-900"} text-white`}
+          aria-label="Pendentes"
           onClick={() => setAbaAtiva("pendentes")}
         >
           <FiClock size={20} />
@@ -156,6 +158,7 @@ export default function AdminPage() {
 
         <button
           className={`p-3 rounded-xl ${abaAtiva === "novo" ? "bg-orange-600" : "bg-gray-900"} text-white`}
+          aria-label="Novo agendamento"
           onClick={() => setAbaAtiva("novo")}
         >
           <FiPlus size={20} />
@@ -163,6 +166,7 @@ export default function AdminPage() {
 
         <button
           className={`p-3 rounded-xl ${abaAtiva === "concluidos" ? "bg-orange-600" : "bg-gray-900"} text-white`}
+          aria-label="Concluídos"
           onClick={() => setAbaAtiva("concluidos")}
         >
           <FiCheck size={20} />
@@ -170,6 +174,7 @@ export default function AdminPage() {
 
         <button
           className={`p-3 rounded-xl ${abaAtiva === "cancelados" ? "bg-orange-600" : "bg-gray-900"} text-white`}
+          aria-label="Cancelados"
           onClick={() => setAbaAtiva("cancelados")}
         >
           <FiX size={20} />
@@ -179,6 +184,7 @@ export default function AdminPage() {
 
         {/* Logout */}
         <button
+          aria-label="Sair"
           onClick={handleLogout}
           className="p-3 rounded-xl bg-red-600 text-white hover:bg-red-700"
         >
@@ -189,7 +195,7 @@ export default function AdminPage() {
       {/* ------------------------------------------------------------------
           CONTEÚDO
       ------------------------------------------------------------------ */}
-      <section className="flex-1 text-white p-6">
+      <section className="min-w-0 flex-1 text-white p-3 sm:p-6">
 
         {/* Topbar */}
         <div className="flex justify-end items-center gap-3 mb-6">
@@ -353,14 +359,14 @@ function CardAgendamento({ ag, onConcluir, onCancelar, concluido, cancelado }) {
         {/* WhatsApp */}
         <a
           href={`https://wa.me/55${ag.phone}?text=Olá%20${ag.name},%20seu%20horário%20está%20confirmado!`}
-          target="_blank"
+          target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
           className="p-2 rounded bg-green-600 hover:bg-green-700"
         >
           <FiMessageSquare size={20} />
         </a>
 
         {/* Ligar */}
-        <a href={`tel:${ag.phone}`} className="p-2 rounded bg-blue-600 hover:bg-blue-700">
+        <a aria-label="Ligar" href={`tel:${ag.phone}`} className="p-2 rounded bg-blue-600 hover:bg-blue-700">
           <FiPhone size={20} />
         </a>
 
@@ -368,6 +374,7 @@ function CardAgendamento({ ag, onConcluir, onCancelar, concluido, cancelado }) {
         {!concluido && !cancelado && (
           <>
             <button
+              aria-label="Concluir agendamento"
               onClick={() => onConcluir(ag.id)}
               className="p-2 rounded bg-orange-600 hover:bg-orange-700"
             >
@@ -375,6 +382,7 @@ function CardAgendamento({ ag, onConcluir, onCancelar, concluido, cancelado }) {
             </button>
 
             <button
+              aria-label="Cancelar agendamento"
               onClick={() => onCancelar(ag.id)}
               className="p-2 rounded bg-red-600 hover:bg-red-700"
             >
