@@ -33,7 +33,7 @@ test('login: required fields and invalid credentials',async({page})=>{
   await mockApi(page); await page.goto('/signin'); await page.getByRole('button',{name:'Entrar'}).click();
   await expect(page.getByText('Informe seu e-mail')).toBeVisible();
   await page.getByLabel('E-mail',{exact:true}).fill('test@example.test'); await page.getByLabel('Senha',{exact:true}).fill('wrong');
-  await page.getByRole('button',{name:'Entrar'}).click(); await expect(page.getByRole('alert')).toContainText('incorretos'); await expect(page).toHaveURL(/\/signin$/);
+  await page.getByRole('button',{name:'Entrar'}).click(); await expect(page.getByRole('main').getByRole('alert')).toContainText('incorretos'); await expect(page).toHaveURL(/\/signin$/);
 });
 test('login: customer redirected to booking',async({page})=>{
   await mockApi(page); await page.goto('/signin'); await page.getByLabel('E-mail',{exact:true}).fill('test@example.test');await page.getByLabel('Senha',{exact:true}).fill('example-password');await page.getByRole('button',{name:'Entrar'}).click();await expect(page).toHaveURL(/\/agendamento$/);
@@ -69,7 +69,7 @@ test('admin: create, complete, cancel and logout',async({page})=>{
 test('booking: availability network error is recoverable without exposing fake slots',async({page})=>{
  await mockApi(page);await seed(page);let fail=true;
  await page.route('**/appointment/by-date/**',r=>r.fulfill({status:fail?503:200,headers:cors,json:fail?{message:'Unavailable'}:[]}));
- await page.goto('/agendamento');await expect(page.getByRole('alert')).toContainText('Não foi possível consultar');
+ await page.goto('/agendamento');await expect(page.getByRole('main').getByRole('alert')).toContainText('Não foi possível consultar');
  await expect(page.getByRole('button',{name:'Agendar',exact:true})).toBeDisabled();
  fail=false;await page.getByRole('button',{name:'Tentar novamente'}).click();
  await page.getByLabel('Data',{exact:true}).fill('2030-01-01');await expect(page.getByLabel('Horário')).toBeEnabled();
@@ -79,7 +79,7 @@ test('booking: slot becomes occupied before confirmation',async({page})=>{
  await page.route('**/appointment/check?*',r=>r.fulfill({status:200,headers:cors,json:{exists:true}}));
  await page.goto('/agendamento');await page.getByLabel('Data',{exact:true}).fill('2030-01-01');
  await page.getByLabel('Horário').selectOption('09:40');await page.getByLabel('Serviço').selectOption('corte');
- await page.getByRole('button',{name:'Agendar',exact:true}).click();await expect(page.getByRole('alert')).toContainText('indisponível');
+ await page.getByRole('button',{name:'Agendar',exact:true}).click();await expect(page.getByRole('main').getByRole('alert')).toContainText('indisponível');
  await expect(page.getByLabel('Horário')).toHaveValue('');
 });
 test('login: password visibility and keyboard labels',async({page})=>{
