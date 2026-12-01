@@ -1,0 +1,57 @@
+const {test,expect}=require('@playwright/test');
+const crypto=require('node:crypto');
+const LIVE=process.env.TEST_VERCEL_PREVIEW==='1';
+const API=LIVE?'https://barbearia-api-preview-mateus-projects-4fb9ed17.vercel.app':'http://localhost:3001';
+const FRONT=LIVE?'https://barbearia-app-preview.vercel.app':'http://127.0.0.1:3000';
+test('real API: create account, workspace, duplicate slug, publish, isolation and logout',async({page,request})=>{
+ if(LIVE)await page.route('**/*',async route=>{
+   const req=route.request();
+   if(['POST','PATCH','PUT','DELETE'].includes(req.method())&&new URL(req.url()).origin!==API)return route.abort();
+   return route.continue();
+ });
+ const suffix=crypto.randomUUID().slice(0,12),slug='test-'+suffix,email=slug+'@example.test',password='fixture-password-123';
+ await page.goto('/comece');
+ for(const [label,value] of [['Nome','Barbeiro Teste'],['Telefone','21999999999'],['E-mail',email],['Senha',password],['Confirmar senha',password]])await page.getByLabel(label,{exact:true}).fill(value);
+ await page.getByRole('button',{name:'Criar conta profissional',exact:true}).click();
+ await expect(page).toHaveURL(/\/painel\/configuracao$/);
+ await page.getByLabel('Nome da barbearia',{exact:true}).fill('Barbearia '+suffix);
+ await page.getByLabel('Endereço do link',{exact:true}).fill(slug);
+ await page.getByRole('button',{name:'Criar espaço',exact:true}).click();
+ await expect(page.getByText('Rascunho',{exact:true})).toBeVisible();
+ expect((await request.get(API+'/public/barbershops/'+slug)).status()).toBe(404);
+ await page.getByLabel('Nome da barbearia',{exact:true}).fill('Outro nome');
+ await page.getByLabel('Endereço do link',{exact:true}).fill(slug);
+ await page.getByRole('button',{name:'Criar espaço',exact:true}).click();
+ await expect(page.getByRole('main').getByRole('alert')).toContainText('já está em uso');
+ await page.getByRole('button',{name:'Publicar perfil',exact:true}).click();
+ await expect(page.getByRole('link',{name:'Abrir página pública',exact:true})).toBeVisible();
+ const pub=await request.get(API+'/public/barbershops/'+slug);
+ expect(pub.status()).toBe(200);
+ expect(await pub.json()).toEqual({name:'Barbearia '+suffix,slug,timezone:'America/Sao_Paulo',bookingEnabled:false});
+ const token=await page.evaluate(()=>localStorage.getItem('token'));
+ const headers={Authorization:'Bearer '+token};
+ const me=await request.get(API+'/auth/me',{headers});expect((await me.json()).role).toBe('CLIENTE');
+ const list=await request.get(API+'/workspaces/mine',{headers});const workspace=(await list.json())[0];
+ const otherEmail='other-'+email;
+ expect((await request.post(API+'/auth/signup',{data:{name:'Outro Cliente',email:otherEmail,phone:'21999999999',password}})).status()).toBe(201);
+ const login=await request.post(API+'/auth/signin',{data:{email:otherEmail,password}});
+ const other={Authorization:'Bearer '+(await login.json()).accessToken};
+ expect(await (await request.get(API+'/workspaces/mine',{headers:other})).json()).toEqual([]);
+ expect((await request.patch(API+'/workspaces/'+workspace.id+'/publish',{headers:other})).status()).toBe(404);
+ await page.getByRole('link',{name:'Abrir página pública',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Barbearia '+suffix,exact:true})).toBeVisible();
+ await page.goto('/painel/configuracao');await page.getByRole('button',{name:'Sair',exact:true}).click();
+ await expect(page).toHaveURL(/\/comece$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
+});
+
+test('real API: CORS accepts configured origin only, unauthenticated access rejected',async({request})=>{
+ const origin=FRONT;
+ const preflight=await request.fetch(API+'/workspaces',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
+ expect(preflight.status()).toBe(204);
+ expect(preflight.headers()['access-control-allow-origin']).toBe(origin);
+ const denied=await request.fetch(API+'/workspaces',{method:'OPTIONS',headers:{Origin:'https://untrusted.example','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type'}});
+ expect(denied.headers()['access-control-allow-origin']).toBeUndefined();
+ expect((await request.get(API+'/workspaces/mine')).status()).toBe(401);
+ expect((await request.post(API+'/workspaces',{data:{name:'Invalid',slug:'valid-slug'}})).status()).toBe(401);
+ expect((await request.get(API+'/workspaces/mine',{headers:{Authorization:'Bearer invalid'}})).status()).toBe(401);
+});
