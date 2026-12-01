@@ -151,3 +151,13 @@
 
 
   
+
+/* Shared booking and authentication design tokens */
+.ui-field { width:100%; min-height:3rem; border:1px solid #57534e; border-radius:.875rem; background:#10100f; color:#f9f5ee; padding:.75rem 1rem; color-scheme:dark; }
+.ui-field:focus-visible, .ui-primary:focus-visible, .ui-secondary:focus-visible, a:focus-visible, button:focus-visible { outline:2px solid #eab77a; outline-offset:3px; }
+.ui-field[aria-invalid="true"] { border-color:#fca5a5; }
+.ui-primary { display:flex; justify-content:center; align-items:center; min-height:3rem; border-radius:.875rem; background:#eab77a; color:#17130e; font-weight:700; padding:.75rem 1.25rem; }
+.ui-primary:hover { background:#f2c894; }
+.ui-primary:disabled { opacity:.65; cursor:not-allowed; }
+.ui-secondary { display:flex; justify-content:center; align-items:center; min-height:3rem; border:1px solid #57534e; border-radius:.875rem; color:#f9f5ee; padding:.75rem 1rem; }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; scroll-behavior:auto !important; transition-duration:.01ms !important; } }
