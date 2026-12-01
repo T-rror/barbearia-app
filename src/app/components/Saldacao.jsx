@@ -17,8 +17,8 @@ export default function Saldacao() {
           <h1 className="max-w-xl text-5xl font-bold leading-[1.06] tracking-tight sm:text-6xl lg:text-7xl">Seu estilo revela sua <span className="text-[#eab77a]">atitude.</span></h1>
           <p className="max-w-md text-lg leading-relaxed text-stone-300">Escolha seu serviço e organize seu próximo atendimento sem complicação.</p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#eab77a] px-6 py-3 font-bold text-[#17130e] hover:bg-[#f2c894] focus-visible:outline-2 focus-visible:outline-white">Agendar horário <ArrowRight className="h-5 w-5" aria-hidden="true" /></Link>
-            <Link href="/signin" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 py-3 font-medium hover:bg-white/10">Já tenho conta</Link>
+            <Link href="/agendamento" className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#eab77a] px-6 py-3 font-bold text-[#17130e] hover:bg-[#f2c894] focus-visible:outline-2 focus-visible:outline-white">Agendar horário <ArrowRight className="h-5 w-5" aria-hidden="true" /></Link>
+            <Link href="/signin" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 py-3 font-medium hover:bg-white/10">Já tenho conta</Link><Link href="/meus-agendamentos" className="ui-secondary text-sm">Minhas reservas</Link>
           </div>
           <div className="grid gap-4 border-t border-white/15 pt-6 sm:grid-cols-2">
             <div className="flex items-start gap-3"><CalendarDays className="mt-1 h-5 w-5 shrink-0 text-[#eab77a]" aria-hidden="true"/><div><p className="font-semibold">Agendamento online</p><p className="text-sm text-stone-400">Escolha seu horário.</p></div></div>
@@ -31,7 +31,7 @@ export default function Saldacao() {
           <div className="absolute bottom-0 flex w-full items-center gap-4 p-6"><img src="/imagens/logo.png" alt="" className="h-16 w-16 rounded-full bg-black/80 object-contain p-2"/><div><p className="text-sm text-stone-300">Bem-vindo à</p><p className="text-xl font-bold">Barbearia da Neguinha</p></div></div>
         </div>
       </section>
-      <footer className="mx-auto max-w-7xl border-t border-white/10 px-5 py-6 text-sm text-stone-400 sm:px-10">Barbearia da Neguinha · Agendamento online</footer>
+      <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-10"><div className="border-t border-white/10 pt-8"><p className="text-xs font-semibold uppercase tracking-[.2em] text-[#eab77a]">O cuidado está nos detalhes</p><h2 className="mt-3 text-3xl font-bold tracking-tight">Encontre seu estilo.</h2><div className="mt-6 grid gap-3 sm:grid-cols-3">{[["Cortes","Do clássico ao contemporâneo."],["Barba","Acabamento e cuidado."],["Detalhes","Sobrancelha e outros serviços."]].map(([title,description],i)=><div key={title} className="rounded-2xl border border-stone-700 bg-[#1b1916] p-5"><p className="text-xs font-bold text-[#eab77a]">0{i+1}</p><h3 className="mt-4 text-xl font-bold">{title}</h3><p className="mt-2 text-sm text-stone-300">{description}</p></div>)}</div><p className="mt-5 text-sm text-stone-300">Consulte os serviços e horários no agendamento.</p><Link href="/catalogo" className="ui-secondary mt-4 sm:w-fit">Ver catálogo e equipe</Link></div></section><footer className="mx-auto max-w-7xl border-t border-white/10 px-5 py-6 text-sm text-stone-400 sm:px-10">Barbearia da Neguinha · Agendamento online</footer>
     </main>
   );
 }

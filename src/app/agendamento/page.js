@@ -1,145 +1,55 @@
 "use client";
-
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useForm } from "react-hook-form";
 import Formulario from "../components/agendamento/Formulario";
 
-export default function FormularioAgendamento() {
-  const router = useRouter();
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm();
-  const [horariosDisponiveis, setHorariosDisponiveis] = useState([]);
-
-  const gerarHorarios = () => {
-    const horarios = [];
-    const inicio = 9 * 60;
-    const fim = 18 * 60;
-    const intervalo = 40;
-
-    for (let i = inicio; i <= fim; i += intervalo) {
-      const h = String(Math.floor(i / 60)).padStart(2, "0");
-      const m = String(i % 60).padStart(2, "0");
-      horarios.push(`${h}:${m}`);
-    }
-
-    return horarios;
-  };
-  const verificarHorariosDisponiveis = async (dataSelecionada) => {
-  try {
-    const token = localStorage.getItem("token");
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/appointment/by-date/${dataSelecionada}`,
-      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
-    );
-    if (!response.ok) throw new Error("Não foi possível consultar horários");
-    const data = await response.json();
-    const agendamentos = Array.isArray(data) ? data : data.agendamentos ?? [];
-
-    const horariosOcupados = agendamentos.map((a) => a.time); // confere formato aqui!
-    const todosHorarios = gerarHorarios();
-
-    const agora = new Date();
-    const hojeStr = agora.toISOString().split("T")[0];
-
-    console.log('Horários ocupados:', horariosOcupados);
-    console.log('Todos horários:', todosHorarios);
-    console.log('Agora:', agora.toLocaleTimeString());
-
-    const disponiveis = todosHorarios.filter((h) => {
-      if (horariosOcupados.includes(h)) return false;
-
-      if (dataSelecionada === hojeStr) {
-        const [hPart, mPart] = h.split(":");
-        const horarioSelecionado = new Date();
-        horarioSelecionado.setHours(Number(hPart), Number(mPart), 0, 0);
-
-        return horarioSelecionado.getTime() > agora.getTime() + 10 * 60 * 1000;
-      }
-
-      return true;
-    });
-
-    console.log('Horários disponíveis:', disponiveis);
-
-    setHorariosDisponiveis(disponiveis);
-  } catch (err) {
-    console.error("Erro ao buscar horários:", err);
-  }
-};
-
-
- const onSubmit = async (data) => {
-  try {
-
-
-    
-
-    const resCheck = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/appointment/check?date=${data.date}&time=${data.time}`
-    );
-    const { exists } = await resCheck.json();
-
-    if (exists) {
-      alert("Já existe um agendamento nesse horário!");
-      return;
-    }
-
-    const agendamento = {
-      date: data.date,
-      time: data.time,
-      service: data.service,
-    };
-
-    const token = localStorage.getItem("token");
-    if (!token) {
-      alert("Você precisa estar logado para agendar.");
-      router.push("/signin");
-      return;
-    }
-
-    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/appointment`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(agendamento),
-    });
-
-    if (!response.ok) {
-      const errorMessage = await response.text();
-      throw new Error(errorMessage || "Erro ao enviar agendamento");
-    }
-
-    const responseText = await response.text();
-    console.log("Resposta do backend:", responseText);
-
-    alert("Agendamento enviado com sucesso!");
-    reset();
-    router.push("/");
-  } catch (error) {
-    console.error("Erro ao enviar agendamento:", error);
-    alert("Erro ao enviar. Verifique a conexão.");
-  }
-};
-
-
-  return (
-  
-      
-    <Formulario
-      onSubmit={onSubmit}
-      register={register}
-      handleSubmit={handleSubmit}
-      errors={errors}
-      verificarHorariosDisponiveis={verificarHorariosDisponiveis}
-      horariosDisponiveis={horariosDisponiveis}
-    />
-    
-  );
+const today = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+export default function FormularioAgendamento(){
+ const router=useRouter();
+ const {register,handleSubmit,setValue,watch,formState:{errors,isSubmitting}}=useForm({defaultValues:{date:today(),time:"",service:""}});
+ const [slots,setSlots]=useState([]),[state,setState]=useState("loading"),[notice,setNotice]=useState(""),[receipt,setReceipt]=useState(null);
+ const seq=useRef(0);
+ useEffect(()=>{try{const draft=JSON.parse(sessionStorage.getItem("bookingDraft")||"null");if(draft?.date>=today()&&draft.service){setValue("date",draft.date);setValue("service",draft.service);load(draft.date,draft.time);}}catch{}},[]);
+ async function load(date,preferred){
+   const current=++seq.current;
+   setSlots([]);setValue("time","");setNotice("");setState("loading");
+   if(!date||date<today()){setState("error");return;}
+   try{
+     const token=localStorage.getItem("token");
+     const res=await fetch(process.env.NEXT_PUBLIC_API_URL+"/appointment/by-date/"+encodeURIComponent(date),{headers:token?{Authorization:"Bearer "+token}:{}});
+     if(!res.ok) throw new Error("availability");
+     const data=await res.json();
+     const list=Array.isArray(data)?data:data.agendamentos;
+     if(!Array.isArray(list)) throw new Error("invalid availability response");
+     const occupied=new Set(list.map(a=>a.time));
+     const result=[];
+     for(let i=540;i<=1080;i+=40){
+       const h=String(Math.floor(i/60)).padStart(2,"0")+":"+String(i%60).padStart(2,"0");
+       if(!occupied.has(h)&&new Date(date+"T"+h+":00-03:00").getTime()>Date.now()+600000) result.push(h);
+     }
+     if(current===seq.current){setSlots(result);setState("ready");if(result.includes(preferred))setValue("time",preferred);}
+   }catch{if(current===seq.current)setState("error");}
+ }
+ async function onSubmit(data){
+   setNotice("");
+   const token=localStorage.getItem("token");
+   if(!token){sessionStorage.setItem("bookingDraft",JSON.stringify(data));router.push("/signin");return;}
+   if(state!=="ready"||!slots.includes(data.time)){setNotice("Escolha um horário disponível.");return;}
+   const headers={Authorization:"Bearer "+token,"Content-Type":"application/json"};
+   try{
+     const check=await fetch(process.env.NEXT_PUBLIC_API_URL+"/appointment/check?"+new URLSearchParams({date:data.date,time:data.time}),{headers});
+     if(check.status===401){localStorage.removeItem("token");sessionStorage.setItem("bookingDraft",JSON.stringify(data));router.push("/signin");return;}
+     if(!check.ok) throw new Error("check");
+     const availability=await check.json();
+     if(typeof availability.exists!=="boolean") throw new Error("invalid check");
+     if(availability.exists){await load(data.date);setNotice("Esse horário acabou de ficar indisponível. Escolha outro.");return;}
+     const res=await fetch(process.env.NEXT_PUBLIC_API_URL+"/appointment",{method:"POST",headers,body:JSON.stringify(data)});
+     if(res.status===401){localStorage.removeItem("token");sessionStorage.setItem("bookingDraft",JSON.stringify(data));router.push("/signin");return;}
+     if(res.status===409){await load(data.date);setNotice("Esse horário acabou de ficar indisponível. Escolha outro.");return;}
+     if(!res.ok)throw new Error("booking");
+     sessionStorage.removeItem('bookingDraft');setReceipt(data);
+   }catch{setNotice("Não foi possível concluir o agendamento. Confira sua conexão e tente novamente.");}
+ }
+ return <Formulario register={register} handleSubmit={handleSubmit} errors={errors} isSubmitting={isSubmitting} verificarHorariosDisponiveis={load} horariosDisponiveis={slots} state={state} notice={notice} receipt={receipt} onSubmit={onSubmit} selection={watch()} today={today()}/>;
 }
