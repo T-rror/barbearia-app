@@ -1,0 +1,71 @@
+name: Real onboarding integration
+on:
+  pull_request:
+    branches: [fix/booking-hours-tdd, feat/editorial-ux, chore/local-first-ci, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  onboarding:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: barbearia
+          POSTGRES_PASSWORD: local_dev_only
+          POSTGRES_DB: barbearia_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U barbearia -d barbearia_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://barbearia:local_dev_only@localhost:5432/barbearia_dev?schema=public
+      JWT_SECRET: ci-fixture-not-for-production
+      PORT: 3001
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      CORS_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Checkout exact API revision
+        run: |
+          git clone --no-checkout https://github.com/T-rror/barbearia-api.git "$RUNNER_TEMP/barbearia-api"
+          git -C "$RUNNER_TEMP/barbearia-api" checkout --detach abf811bfadaedfaf78830daafabbabfc2980782d
+      - name: Prepare API and isolated database
+        working-directory: ${{ runner.temp }}/barbearia-api
+        run: |
+          npm ci
+          npm exec -- prisma migrate deploy
+          npm run build
+      - name: Start API
+        working-directory: ${{ runner.temp }}/barbearia-api
+        run: |
+          npm run start:prod > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl --silent --fail http://localhost:3001/public/barbershops/does-not-exist -o /dev/null; then break; fi
+            if [ "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:3001/public/barbershops/does-not-exist)" = 404 ]; then exit 0; fi
+            sleep 1
+          done
+          tail -n 30 "$RUNNER_TEMP/api.log"
+          exit 1
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix e2e --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test --config=integration.config.cjs
+        working-directory: e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-onboarding-report
+          path: e2e/integration-report/
+          retention-days: 14
