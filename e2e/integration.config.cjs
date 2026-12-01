@@ -1,0 +1,8 @@
+const {defineConfig,devices}=require('@playwright/test');
+module.exports=defineConfig({
+ testDir:'./integration',workers:1,retries:0,timeout:90000,
+ reporter:[['list'],['html',{outputFolder:'integration-report',open:'never'}]],
+ use:{baseURL:'http://127.0.0.1:3000',trace:'retain-on-failure',screenshot:'only-on-failure'},
+ projects:[{name:'chromium-real-api',use:{...devices['Desktop Chrome']}},{name:'mobile-real-api',use:{...devices['Pixel 7']}}],
+ webServer:{command:'npm --prefix .. run start -- --hostname 127.0.0.1',url:'http://127.0.0.1:3000',timeout:120000,reuseExistingServer:false}
+});
