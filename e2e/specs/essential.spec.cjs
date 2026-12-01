@@ -87,3 +87,22 @@ test('login: password visibility and keyboard labels',async({page})=>{
  await expect(password).toHaveAttribute('type','password');await page.getByRole('button',{name:'Mostrar senha',exact:true}).click();
  await expect(password).toHaveAttribute('type','text');await page.getByRole('button',{name:'Ocultar senha',exact:true}).click();await expect(password).toHaveAttribute('type','password');
 });
+
+test('customer: history, reschedule, cancellation and logout',async({page})=>{
+ await mockApi(page);
+ let item={id:'fixture-1',date:'2030-01-01',time:'09:00',service:'Corte',status:'PENDENTE'};
+ await page.route('**/appointment/mine**',async route=>{
+  const req=route.request(),url=new URL(req.url()),method=req.method();
+  if(method==='OPTIONS')return route.fulfill({status:204,headers:cors});
+  if(method==='GET')return route.fulfill({status:200,headers:cors,json:[item]});
+  if(url.pathname.endsWith('/reschedule'))item={...item,...req.postDataJSON()};
+  if(url.pathname.endsWith('/cancel'))item={...item,status:'CANCELADO'};
+  return route.fulfill({status:200,headers:cors,json:{success:true}});
+ });
+ await page.goto('/');await page.evaluate(t=>localStorage.setItem('token',t),token('CLIENTE'));
+ await page.goto('/meus-agendamentos');await expect(page.getByRole('heading',{name:'Corte',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Remarcar'}).click();await page.getByLabel('Novo horário').fill('10:00');await page.getByRole('button',{name:'Confirmar',exact:true}).click();
+ await expect(page.getByText('01/01/2030 · 10:00')).toBeVisible();
+ await page.getByRole('button',{name:'Cancelar reserva'}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page.getByText('Cancelado',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/signin$/);
+});
