@@ -3,11 +3,15 @@ on:
   push:
     branches: [feat/saas-barber-onboarding]
     paths: ['.github/workflows/live-preview.yml']
+  pull_request:
+    branches: [fix/booking-hours-tdd]
+    paths: ['.github/workflows/live-preview.yml', 'e2e/integration/**', 'e2e/live-preview.config.cjs']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   smoke:
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'feat/saas-barber-onboarding')
     runs-on: ubuntu-24.04
     env:
       TEST_VERCEL_PREVIEW: '1'
