@@ -38,7 +38,7 @@ jobs:
       - name: Checkout exact API revision
         run: |
           git clone --no-checkout https://github.com/T-rror/barbearia-api.git "$RUNNER_TEMP/barbearia-api"
-          git -C "$RUNNER_TEMP/barbearia-api" checkout --detach abf811bfadaedfaf78830daafabbabfc2980782d
+          git -C "$RUNNER_TEMP/barbearia-api" checkout --detach b58a40ca0183f27e37dc7fa45c712c62dc2c1307
       - name: Prepare API and isolated database
         working-directory: ${{ runner.temp }}/barbearia-api
         run: |
