@@ -17,10 +17,12 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
+      - name: Install dependencies from lockfile
+        run: npm ci --ignore-scripts
       - name: Audit production dependencies
         run: |
           npm audit --omit=dev --json > npm-audit.json || true
-          node -e "const r=require('./npm-audit.json'); if(r.error || !r.metadata?.vulnerabilities) process.exit(1); console.log(r.metadata.vulnerabilities); if(r.metadata.vulnerabilities.high || r.metadata.vulnerabilities.critical) process.exit(1)"
+          node -e "const r=require('./npm-audit.json'); if(r.error || !r.metadata?.vulnerabilities) process.exit(1); console.log(r.metadata.vulnerabilities); for(const [name,v] of Object.entries(r.vulnerabilities||{})) console.log(name,v.severity,v.range,JSON.stringify(v.fixAvailable)); if(r.metadata.vulnerabilities.high || r.metadata.vulnerabilities.critical) process.exit(1)"
       - name: Upload audit evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
