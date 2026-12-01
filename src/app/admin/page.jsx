@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   fetchAgendamentos,
   concluirAgendamento,
@@ -34,6 +35,10 @@ export default function AdminPage() {
   const [notice,setNotice]=useState("");
   const [loadError,setLoadError]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [search,setSearch]=useState("");
+  const [day,setDay]=useState("");
+  const [confirmAction,setConfirmAction]=useState(null);
+  const filterList=(items)=>items.filter(a=>(!day||String(a.date).slice(0,10)===day)&&(!search||[a.name,a.service,a.phone].some(v=>String(v||"").toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")))));
 
   const [novoAgendamento, setNovoAgendamento] = useState({
     nome: "",
@@ -228,6 +233,9 @@ export default function AdminPage() {
         <div className="mb-7 grid grid-cols-3 gap-2 sm:gap-4">
           {[["Pendentes",agendamentos.length],["Concluídos",agendamentosConcluidos.length],["Cancelados",agendamentosCancelados.length]].map(([label,count])=><div key={label} className="min-w-0 rounded-2xl border border-stone-700 bg-[#1b1916] p-3 sm:p-5"><p className="text-xs text-stone-300 break-words">{label}</p><p className="mt-2 text-2xl font-bold text-[#eab77a]">{count}</p></div>)}
         </div>
+        <div className="mb-5 flex flex-wrap gap-3"><Link href="/admin/catalogo" className="ui-secondary text-sm">Gerenciar catálogo</Link></div>
+        {abaAtiva!=="novo"&&<div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm text-stone-300">Buscar atendimento<input className="ui-field mt-1" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome, serviço ou telefone"/></label><label className="text-sm text-stone-300">Filtrar por data<input className="ui-field mt-1" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label></div>}
+        {confirmAction&&<section aria-label="Confirmar alteração" className="mb-5 rounded-xl border border-stone-600 p-4"><p className="font-semibold">{confirmAction.kind==="cancel"?"Cancelar este atendimento?":"Concluir este atendimento?"}</p><div className="mt-3 flex gap-2"><button className="ui-primary" onClick={async()=>{const action=confirmAction;setConfirmAction(null);await (action.kind==="cancel"?handleCancelar(action.id):handleConcluir(action.id));}}>Confirmar alteração</button><button className="ui-secondary" onClick={()=>setConfirmAction(null)}>Voltar</button></div></section>}
         {notice&&<p role="status" className="mb-4 rounded-xl border border-stone-700 p-3 text-sm">{notice}</p>}
         {loadError&&<div role="alert" className="mb-4 text-red-300"><p>Não foi possível carregar a agenda.</p><button className="ui-secondary mt-2" onClick={()=>atualizarListas(user.token)}>Tentar novamente</button></div>}
         {/* ------------------------------------------------------------------
@@ -240,13 +248,13 @@ export default function AdminPage() {
             <h2 className="text-2xl font-bold mb-4">Agendamentos Pendentes</h2>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {!agendamentos.length&&!loadError&&<p className="text-stone-300">Nenhum atendimento pendente.</p>}
-              {agendamentos.map((a) => (
+              {!filterList(agendamentos).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento pendente.</p>}
+              {filterList(agendamentos).map((a) => (
                 <CardAgendamento
                   key={a.id}
                   ag={a}
-                  onConcluir={handleConcluir}
-                  onCancelar={handleCancelar}
+                  onConcluir={id=>setConfirmAction({id,kind:"complete"})}
+                  onCancelar={id=>setConfirmAction({id,kind:"cancel"})}
                 />
               ))}
             </div>
@@ -260,8 +268,8 @@ export default function AdminPage() {
             <h2 className="text-2xl font-bold mb-4">Concluídos</h2>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {!agendamentosConcluidos.length&&!loadError&&<p className="text-stone-300">Nenhum atendimento concluído.</p>}
-              {agendamentosConcluidos.map((a) => (
+              {!filterList(agendamentosConcluidos).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento concluído.</p>}
+              {filterList(agendamentosConcluidos).map((a) => (
                 <CardAgendamento key={a.id} ag={a} concluido />
               ))}
             </div>
@@ -275,8 +283,8 @@ export default function AdminPage() {
             <h2 className="text-2xl font-bold mb-4">Cancelados</h2>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {!agendamentosCancelados.length&&!loadError&&<p className="text-stone-300">Nenhum atendimento cancelado.</p>}
-              {agendamentosCancelados.map((a) => (
+              {!filterList(agendamentosCancelados).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento cancelado.</p>}
+              {filterList(agendamentosCancelados).map((a) => (
                 <CardAgendamento key={a.id} ag={a} cancelado />
               ))}
             </div>
