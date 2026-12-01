@@ -12,13 +12,13 @@ export default function Start(){
  async function submit(e){
   e.preventDefault();if(busy)return;setError("");
   if(mode==="signup"&&(data.password!==data.confirm||data.password.length<8||new TextEncoder().encode(data.password).length>72)){setError("Use uma senha de 8 caracteres ou mais, até 72 bytes, e confirme a senha.");return;}
-  setBusy(true);
+  setBusy(true);let accountCreated=false;
   try{
-   if(mode==="signup")await api.post("/auth/signup",{name:data.name.trim(),phone:data.phone,email:data.email.trim(),password:data.password});
+   if(mode==="signup"){await api.post("/auth/signup",{name:data.name.trim(),phone:data.phone,email:data.email.trim(),password:data.password});accountCreated=true;}
    const res=await api.post("/auth/signin",{email:data.email.trim(),password:data.password});
    localStorage.setItem("token",res.data.accessToken);
    await api.get("/auth/me");router.push("/painel/configuracao");
-  }catch(e){localStorage.removeItem("token");setError(e.response?.status===409?"Já existe uma conta com esse e-mail. Entre com sua conta.":"Não foi possível continuar. Confira seus dados e tente novamente.");}
+  }catch(e){localStorage.removeItem("token");setError(accountCreated?"Sua conta foi criada, mas não foi possível entrar. Use Já tenho conta para continuar.":e.response?.status===409?"Já existe uma conta com esse e-mail. Entre com sua conta.":e.response?.status===400?"Confira o nome, telefone com DDD, e-mail e senha.":e.response?.status===401?"E-mail ou senha incorretos.":!e.response?"Não foi possível conectar ao servidor. Tente novamente.":"O servidor não conseguiu concluir o cadastro. Tente novamente.");if(accountCreated)setMode("signin");}
   finally{setBusy(false);}
  }
  return <ExperienceShell eyebrow="Portal do barbeiro" title="Seu negócio. Sua agenda." description="Crie sua conta e personalize o endereço da sua barbearia.">
