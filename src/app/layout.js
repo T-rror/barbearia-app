@@ -20,12 +20,8 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="pt">
-      <head>
-        <link href='https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;600&display=swap'
-        rel='stylesheet' 
-        />
-      </head>
+    <html lang="pt-BR">
+      
       <body className={cn(geistSans.variable, geistMono.variable, "antialiased")}>
   {children}
 </body>
