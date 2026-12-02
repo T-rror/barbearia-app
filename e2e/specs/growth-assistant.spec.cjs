@@ -1,0 +1,41 @@
+const {test,expect}=require("@playwright/test");
+test("assistant calculates and explains demo goals, supports dismissal and navigation",async({page})=>{
+ await page.goto("/demo");
+ const toggle=page.getByRole("button",{name:"Alternar navegação"});if(await toggle.isVisible())await toggle.click();
+ await page.getByRole("navigation",{name:"Experiências"}).getByRole("button",{name:"Painel SaaS"}).click();
+ const assistant=page.getByRole("region",{name:"Assistente de crescimento"});
+ await expect(assistant).toBeVisible();
+ await expect(assistant.getByText("70% realizado")).toBeVisible();
+ await assistant.getByRole("slider",{name:"Vagas por dia"}).fill("4");
+ await expect(assistant.getByText(/A meta excede a capacidade informada/)).toContainText("excede a capacidade");
+ await assistant.getByLabel("Escolha uma pergunta").selectOption("capacity");
+ await expect(assistant.getByText(/capacidade informada não cobre/)).toBeVisible();
+ await assistant.getByRole("button",{name:"Dispensar"}).first().click();
+ await expect(assistant.getByText("Revisar confirmações",{exact:true})).toHaveCount(0);
+ await assistant.getByRole("button",{name:"Restaurar sugestões"}).click();
+ await expect(assistant.getByText("Revisar confirmações",{exact:true})).toBeVisible();
+ await assistant.getByRole("button",{name:"Revisar",exact:true}).first().click();
+ await expect(page.getByRole("heading",{name:"Agenda por profissional"})).toBeVisible();
+});
+
+test("local goals persist within one brand but not across brands",async({page})=>{
+ await page.goto("/demo");
+ const toggle=page.getByRole("button",{name:"Alternar navegação"});
+ if(await toggle.isVisible())await toggle.click();
+ await page.getByRole("navigation",{name:"Experiências"}).getByRole("button",{name:"Painel SaaS"}).click();
+ const a=page.getByRole("region",{name:"Assistente de crescimento"});
+ await a.getByRole("slider",{name:"Meta mensal (R$)"}).fill("15000");
+ await a.getByRole("button",{name:"Salvar meta local"}).click();
+ await expect(a.getByText("Meta demonstrativa salva neste navegador.")).toBeVisible();
+ await expect(a.getByRole("region",{name:"Plano por período"})).toBeVisible();
+ await page.getByRole("button",{name:"Studio 21",exact:true}).click();
+ await expect(a.getByRole("slider",{name:"Meta mensal (R$)"})).toHaveValue("12000");
+ await page.getByRole("button",{name:"Urban Barber",exact:true}).click();
+ await expect(a.getByRole("slider",{name:"Meta mensal (R$)"})).toHaveValue("15000");
+ await page.reload();
+ if(await toggle.isVisible())await toggle.click();
+ await page.getByRole("navigation",{name:"Experiências"}).getByRole("button",{name:"Painel SaaS"}).click();
+ await expect(a.getByRole("slider",{name:"Meta mensal (R$)"})).toHaveValue("15000");
+ await a.getByRole("button",{name:"Restaurar meta"}).click();
+ await expect(a.getByRole("slider",{name:"Meta mensal (R$)"})).toHaveValue("12000");
+});

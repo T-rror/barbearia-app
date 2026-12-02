@@ -1,12 +1,22 @@
-name: Real onboarding integration
+name: Real API and PostgreSQL E2E
 on:
   pull_request:
-    branches: [fix/booking-hours-tdd, feat/editorial-ux, chore/local-first-ci, main]
+    branches: [fix/booking-hours-tdd, feat/editorial-ux, chore/local-first-ci, main, feat/saas-barber-onboarding]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  onboarding:
+  integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: onboarding
+            api_sha: b58a40ca0183f27e37dc7fa45c712c62dc2c1307
+          - suite: catalog
+            api_sha: b58a40ca0183f27e37dc7fa45c712c62dc2c1307
+          - suite: booking
+            api_sha: 0f1dbb6b5cf999f9a913d2b832bace17d9ad52ce
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -24,6 +34,7 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgresql://barbearia:local_dev_only@localhost:5432/barbearia_dev?schema=public
+      REAL_API_SUITE: ${{ matrix.suite }}
       JWT_SECRET: ci-fixture-not-for-production
       PORT: 3001
       NEXT_PUBLIC_API_URL: http://localhost:3001
@@ -38,20 +49,25 @@ jobs:
       - name: Checkout exact API revision
         run: |
           git clone --no-checkout https://github.com/T-rror/barbearia-api.git "$RUNNER_TEMP/barbearia-api"
-          git -C "$RUNNER_TEMP/barbearia-api" checkout --detach b58a40ca0183f27e37dc7fa45c712c62dc2c1307
+          git -C "$RUNNER_TEMP/barbearia-api" checkout --detach ${{ matrix.api_sha }}
       - name: Prepare API and isolated database
         working-directory: ${{ runner.temp }}/barbearia-api
         run: |
           npm ci
           npm exec -- prisma migrate deploy
           npm run build
+      - name: Seed isolated admin fixture
+        if: matrix.suite != 'onboarding'
+        working-directory: ${{ runner.temp }}/barbearia-api
+        run: |
+          cp "$GITHUB_WORKSPACE/e2e/fixtures/seed-real-api.cjs" ./seed-real-api.cjs
+          node ./seed-real-api.cjs
       - name: Start API
         working-directory: ${{ runner.temp }}/barbearia-api
         run: |
           npm run start:prod > "$RUNNER_TEMP/api.log" 2>&1 &
           for i in $(seq 1 60); do
-            if curl --silent --fail http://localhost:3001/public/barbershops/does-not-exist -o /dev/null; then break; fi
-            if [ "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:3001/public/barbershops/does-not-exist)" = 404 ]; then exit 0; fi
+            if [ "$(curl --silent -o /dev/null -w '%{http_code}' http://localhost:3001/auth/me)" = 401 ]; then exit 0; fi
             sleep 1
           done
           tail -n 30 "$RUNNER_TEMP/api.log"
@@ -66,6 +82,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: real-onboarding-report
-          path: e2e/integration-report/
+          name: real-api-${{ matrix.suite }}-report
+          path: |
+            e2e/integration-report/
+            e2e/test-results/
+            ${{ runner.temp }}/api.log
           retention-days: 14

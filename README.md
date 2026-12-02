@@ -98,6 +98,19 @@ Exemplo de configuração:
 
 NEXT_PUBLIC_API_URL=http://localhost:3001
 
+### Execução local sem backend
+
+Para desenvolver sem NestJS/PostgreSQL, configure `.env.local` assim:
+
+```env
+NEXT_PUBLIC_APP_MODE=local
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
+
+O modo local é o padrão e mantém as mesmas rotas da aplicação, usando dados simulados salvos no armazenamento do navegador. Ele não envia dados à API. Use `/comece` para criar um espaço profissional; depois personalize e publique o perfil, cadastre serviços e equipe, e abra o link público para reservar. Clientes podem criar conta em `/signup`, reservar e acompanhar alterações em `/meus-agendamentos`; profissionais usam `/admin`.
+
+Os dados ficam neste navegador e nesta origem. Para reiniciar a simulação, remova a chave `barbearia-local-v1` do armazenamento local do navegador. Para optar pela API conectada, configure `NEXT_PUBLIC_APP_MODE=api` e `NEXT_PUBLIC_API_URL`.
+
 
 
 

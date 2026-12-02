@@ -1,0 +1,5 @@
+# Round 13 quality gates
+
+Base 913eac5: CI 46788728796 approved 87 UI, 18 unit and 14 visual/audit cases; E2E real 46788728827 all three suites passed. Home resource transfers at 390 px: 3,249,566 -> 310,240 bytes (-90.45%); 1440 px: 3,259,019 -> 314,449 bytes (-90.35%). Local CI, not field Web Vitals. Zero axe findings in audited states. Home budget tightened to 750 KB with margin. Custom brand accent uses safe text/selection color independently of decorative color, with keyboard regression test. Chromium generated bundle execution baseline for demo journeys is a measurement of generated JS including framework, not source-level React coverage; no percentage gate yet.
+
+Personal Vercel project barbearia-design-preview (prj_WdccrAE4vVgdiviqUTlaKiwcxg0g) created on devfelipenunes-projects without Git linking; public API URL intentionally set to invalid domain to prevent production writes. Git-source deployment at approved SHA rejected HTTP 429 GitHub rate limit. Project empty until a successful deployment. Owner preview ready on 913eac5. No production changes, backend changes or merge.

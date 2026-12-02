@@ -1,0 +1,53 @@
+{
+  "/": [
+    "e2e/specs/essential.spec.cjs"
+  ],
+  "/signin": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/booking.spec.cjs"
+  ],
+  "/signup": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/booking.spec.cjs"
+  ],
+  "/agendamento": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/booking.spec.cjs"
+  ],
+  "/meus-agendamentos": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/booking.spec.cjs"
+  ],
+  "/admin": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/booking.spec.cjs"
+  ],
+  "/admin/catalogo": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/catalog.spec.cjs"
+  ],
+  "/catalogo": [
+    "e2e/specs/essential.spec.cjs",
+    "e2e/real-api/catalog.spec.cjs"
+  ],
+  "/comece": [
+    "e2e/specs/saas-onboarding.spec.cjs",
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/painel/configuracao": [
+    "e2e/specs/saas-onboarding.spec.cjs",
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/b/[slug]": [
+    "e2e/specs/saas-onboarding.spec.cjs",
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/demo": [
+    "e2e/specs/white-label-demo.spec.cjs",
+    "e2e/specs/growth-assistant.spec.cjs",
+    "e2e/visual/white-label.spec.cjs"
+  ],
+  "/painel/demo": [
+    "e2e/specs/workspace-demo.spec.cjs"
+  ]
+}

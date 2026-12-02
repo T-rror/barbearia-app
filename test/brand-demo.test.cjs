@@ -1,0 +1,7 @@
+const test=require("node:test"),assert=require("node:assert/strict");
+const {contrast,foreground,readDraft}=require("../src/lib/brand-demo.cjs");
+const base={id:"urban",name:"Urban Barber",tag:"Cortes",accent:"#F3A45B",on:"#17120D",photo:"/imagens/corte1.jpg",font:"sans-serif",layout:"compact",city:"Campinas"};
+test("contrast and automatic text color",()=>{assert.equal(contrast("#000000","#FFFFFF"),21);assert.equal(contrast("#GGGGGG","#FFFFFF"),0);assert.equal(contrast(null,"#FFFFFF"),0);assert.equal(foreground("#FFFFFF"),"#000000");assert.equal(foreground("#000000"),"#FFFFFF");for(let i=0;i<256;i++){const x=i.toString(16).padStart(2,"0"),c="#"+x.repeat(3);assert.ok(contrast(c,foreground(c))>=4.5);}});
+test("draft validation and tenant isolation",()=>{assert.deepEqual(readDraft(JSON.stringify(base),base),{...base,on:"#000000"});for(const v of [null,{}, {...base,id:"other"},{...base,name:""},{...base,name:"a".repeat(51)},{...base,tag:3},{...base,tag:"a".repeat(91)},{...base,accent:"red"},{...base,photo:"https://example.com/image"},{...base,font:"bad"},{...base,layout:"bad"}])assert.equal(readDraft(JSON.stringify(v),base),null);assert.equal(readDraft("not-json",base),null);});
+
+test("brand roles keep readable ink independently of accent",()=>{const {safeInk,safeButton}=require("../src/lib/brand-demo.cjs");assert.equal(safeInk("#ffffff","#ffffff","#14243A"),"#14243A");assert.equal(safeInk("#000000","#ffffff","#14243A"),"#000000");assert.equal(safeButton("#ffffff","#ffffff"),"#000000");assert.equal(safeButton("#000000","#FFFFFF"),"#FFFFFF");});

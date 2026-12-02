@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, chore/local-first-ci, feat/editorial-ux, fix/booking-hours-tdd]
+    branches: [main, chore/local-first-ci, feat/editorial-ux, fix/booking-hours-tdd, feat/saas-barber-onboarding]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Instrument growth engine coverage (Node V8)
+        run: |
+          mkdir -p e2e/coverage
+          set -o pipefail
+          node --test --experimental-test-coverage --test-coverage-include=src/lib/growth-demo.cjs test/growth-demo.test.cjs | tee e2e/coverage/growth-engine.txt
+      - name: Instrument commercial and branding coverage (Node V8)
+        run: |
+          set -o pipefail
+          node --test --experimental-test-coverage --test-coverage-include=src/lib/commercial-demo.cjs --test-coverage-include=src/lib/brand-demo.cjs test/commercial-demo.test.cjs test/brand-demo.test.cjs | tee e2e/coverage/commercial-brand.txt
       - name: Install pinned browser test dependencies
         run: npm install --prefix e2e --no-audit --no-fund
       - name: Install browsers
@@ -30,6 +39,10 @@ jobs:
       - name: Browser UI tests
         working-directory: e2e
         run: npm test
+      - name: Visual matrix (3 themes, 4 widths, 10 states)
+        if: always()
+        working-directory: e2e
+        run: npx playwright test --config=visual.config.cjs
       - name: Upload Playwright evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -38,4 +51,7 @@ jobs:
           path: |
             e2e/playwright-report/
             e2e/test-results/
+            e2e/visual-results/
+            e2e/visual-report/
+            e2e/coverage/
           retention-days: 14

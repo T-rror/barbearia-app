@@ -1,0 +1,4 @@
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const root=path.join(__dirname,".."),app=path.join(root,"src","app"),matrix=require("../e2e/route-coverage.json");
+function scan(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>{const p=path.join(dir,e.name);if(e.isDirectory())return scan(p);if(/^page\.(jsx?|tsx?)$/.test(e.name)){const route=path.relative(app,dir).split(path.sep).filter(s=>s&&!s.startsWith("(")).join("/");return ["/"+route];}return [];});}
+test("every Next.js page has a documented existing test spec",()=>{assert.deepEqual(scan(app).sort(),Object.keys(matrix).sort());for(const [route,specs] of Object.entries(matrix)){assert.ok(specs.length,route);for(const spec of specs)assert.ok(fs.existsSync(path.join(root,spec)),route+": missing "+spec);}});

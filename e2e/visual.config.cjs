@@ -1,0 +1,2 @@
+const {defineConfig}=require("@playwright/test");
+module.exports=defineConfig({testDir:"./visual",workers:2,retries:0,timeout:120000,outputDir:"visual-results",reporter:[["list"],["html",{outputFolder:"visual-report",open:"never"}]],use:{baseURL:"http://127.0.0.1:3000",browserName:"chromium",trace:"retain-on-failure",screenshot:"only-on-failure"},webServer:{command:"npm --prefix .. run start -- --hostname 127.0.0.1",url:"http://127.0.0.1:3000",timeout:120000,reuseExistingServer:false}});
