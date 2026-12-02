@@ -15,12 +15,12 @@ for(const width of [390,1440])test("baseline accessibility and performance "+wid
   const performance=await page.evaluate(()=>{
    const n=window.performance.getEntriesByType("navigation")[0];
    const resources=window.performance.getEntriesByType("resource");
-   return {navigationMs:n?.duration??null,domContentLoadedMs:n?.domContentLoadedEventEnd??null,transferBytes:resources.reduce((sum,x)=>sum+(x.transferSize||0),0),resourceCount:resources.length};
+   return {navigationMs:n?.duration??null,domContentLoadedMs:n?.domContentLoadedEventEnd??null,transferBytes:resources.reduce((sum,x)=>sum+(x.transferSize||0),0),resourceCount:resources.length,largestResources:resources.filter(x=>x.transferSize>0).sort((a,b)=>b.transferSize-a.transferSize).slice(0,5).map(x=>({path:new URL(x.name).pathname,bytes:x.transferSize}))};
   });
   report.push({name,performance,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
  }
  try{
-  await page.goto("/");await expect(page.getByRole("heading",{level:1})).toBeVisible();await capture("legacy-home");
+  await page.goto("/");await expect(page.getByRole("heading",{level:1})).toBeVisible();await page.getByRole("img",{name:"Ambiente da Barbearia da Neguinha"}).evaluate(img=>img.decode());await capture("legacy-home");
   await page.goto("/demo");
   for(const brand of ["Urban Barber","Classic Club","Studio 21"]){await page.getByRole("button",{name:brand,exact:true}).click();await expect(page.getByRole("region",{name:"Aplicativo demonstrativo "+brand})).toBeVisible();await capture(brand);}
   await mode(page,"Editor visual");await capture("editor");
@@ -28,5 +28,7 @@ for(const width of [390,1440])test("baseline accessibility and performance "+wid
   await page.getByRole("button",{name:"Clientes",exact:true}).click();await capture("crm");
   await page.getByRole("button",{name:"Crescimento",exact:true}).click();await capture("club");
  }finally{await fs.writeFile(info.outputPath("audit.json"),JSON.stringify(report,null,2));for(const row of report)console.log("AUDIT "+width+" "+JSON.stringify(row));}
- // Baseline only: findings saved for review, no claim of WCAG conformance.
+ // Guard the already-audited states; not a claim of WCAG conformance.
+ expect(report.flatMap(row=>row.violations.map(v=>({state:row.name,id:v.id,targets:v.targets}))),"axe regressions").toEqual([]);
+ expect(report.find(row=>row.name==="legacy-home").performance.transferBytes,"home resource budget (bytes)").toBeLessThan(1500000);
 });

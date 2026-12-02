@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowLeft, Scissors, CalendarDays } from "lucide-react";
 export default function ExperienceShell({eyebrow,title,description,children,variant="client",brandName="Barbearia da Neguinha",homeHref="/"}) {
  const professional=variant==="professional";
@@ -9,7 +10,7 @@ export default function ExperienceShell({eyebrow,title,description,children,vari
   </header>
   <div className="mx-auto grid max-w-7xl items-start gap-5 px-5 pb-12 pt-4 sm:px-8 lg:grid-cols-[minmax(0,.85fr)_minmax(0,1fr)] lg:gap-10 lg:pt-8">
    <aside className="relative hidden min-h-[650px] overflow-hidden rounded-[2rem] border border-white/10 bg-stone-900 lg:block">
-    <img src="/imagens/hero-full.png" alt="" className="absolute inset-0 h-full w-full object-cover"/>
+    <Image src="/imagens/hero-full.png" alt="" fill sizes="(min-width: 1280px) 550px, (min-width: 1024px) 45vw, 1px" className="object-cover"/>
     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-black/10"/>
     <div className="absolute bottom-0 left-0 right-0 space-y-5 p-9"><p className="text-xs font-bold uppercase tracking-[.23em] text-[#eab77a]">{professional?"Seu negócio, sua marca":"O cuidado está nos detalhes"}</p><p className="max-w-sm text-5xl font-bold leading-[1.04] tracking-tight">{professional?"Construa sua presença digital.":"Seu momento. Seu corte."}</p><p className="max-w-sm text-sm leading-relaxed text-stone-200">{professional?"Organize seu espaço e compartilhe sua identidade com os clientes.":"Uma experiência simples, do primeiro toque ao próximo atendimento."}</p><div className="flex items-center gap-2 border-t border-white/20 pt-4 text-xs text-stone-200"><CalendarDays className="h-4 w-4" aria-hidden="true"/>{professional?"Organização profissional":"Seu tempo importa"}</div></div>
    </aside>
