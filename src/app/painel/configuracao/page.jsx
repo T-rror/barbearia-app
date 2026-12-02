@@ -19,7 +19,7 @@ export default function Setup(){
   {error&&<p role="alert" className="mb-4 text-red-300">{error}</p>}
   {notice&&<p role="status" className="mb-4 text-green-200">{notice}</p>}
   {state==="error"&&<button className="ui-secondary" onClick={load}>Tentar novamente</button>}
-  {state==="ready"&&<div className="space-y-6">
+  {state==="ready"&&<div className="space-y-6"><div className="setup-steps"><span>01 Conta</span><span data-current={items.length===0}>02 Espaço</span><span data-current={items.some(w=>w.status==="DRAFT")}>03 Publicação</span><span data-current={items.some(w=>w.status==="PUBLISHED")}>04 Compartilhar</span></div><div className="setup-demo-link"><h2 className="font-semibold">Prepare a identidade da sua marca</h2><p>Experimente temas, serviços e composição antes de publicar. O editor ainda é demonstrativo.</p><Link className="ui-secondary" href="/painel/demo">Abrir painel de demonstração</Link></div>
    <form className="space-y-4 rounded-2xl border border-stone-700 p-4" onSubmit={e=>{e.preventDefault();action(async()=>{await api.post("/workspaces",{name:name.trim(),slug});setName("");setSlug("");});}}>
     <h2 className="text-xl font-bold">Novo espaço</h2>
     <label className="block text-sm">Nome da barbearia<input className="ui-field mt-2" required minLength={2} maxLength={120} value={name} onChange={e=>{setName(e.target.value);if(!slug||slug===normalize(name))setSlug(normalize(e.target.value).slice(0,60));}}/></label>

@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import {useRouter} from "next/navigation";
+import Link from "next/link";
 import ExperienceShell from "../components/ExperienceShell";
 import api from "../../lib/api";
 
@@ -23,12 +24,13 @@ export default function Start(){
  }
  return <ExperienceShell variant="professional" eyebrow="Portal do barbeiro" title="Seu negócio. Sua agenda." description="Crie sua conta e personalize o endereço da sua barbearia.">
   <div className="mb-5 flex flex-wrap gap-2"><button type="button" aria-pressed={mode==="signup"} className={mode==="signup"?"ui-primary":"ui-secondary"} onClick={()=>{setMode("signup");setError("");}}>Criar conta</button><button type="button" aria-pressed={mode==="signin"} className={mode==="signin"?"ui-primary":"ui-secondary"} onClick={()=>{setMode("signin");setError("");}}>Já tenho conta</button></div>
+  <div className="setup-steps"><span data-current="true">01 Conta</span><span>02 Espaço</span><span>03 Publicação</span></div>
   <form className="space-y-4" onSubmit={submit}>
    {mode==="signup"&&<>{field("name","Nome","text","name")}{field("phone","Telefone","tel","tel-national")}</>}
    {field("email","E-mail","email","email")}{field("password","Senha","password",mode==="signup"?"new-password":"current-password")}
    {mode==="signup"&&field("confirm","Confirmar senha","password","new-password")}
    {error&&<p role="alert" className="text-sm text-red-300">{error}</p>}
    <button className="ui-primary w-full" disabled={busy}>{busy?"Carregando…":mode==="signup"?"Criar conta profissional":"Entrar no portal"}</button>
-  </form>
+  </form><div className="setup-demo-link"><p>Quer conhecer o painel antes de configurar a API?</p><Link href="/painel/demo" className="ui-secondary">Entrar na demonstração</Link></div>
  </ExperienceShell>;
 }
