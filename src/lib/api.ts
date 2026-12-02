@@ -1,7 +1,9 @@
 import axios from "axios";
+import { isLocalMode, localAxiosAdapter } from "./local-mode";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL,
+  ...(isLocalMode ? { adapter: localAxiosAdapter } : {}),
   headers: {
     "Content-Type": "application/json",
   },

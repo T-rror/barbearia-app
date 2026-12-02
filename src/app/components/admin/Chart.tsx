@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated to TypeScript; detailed typing is staged per module.
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 
 import {

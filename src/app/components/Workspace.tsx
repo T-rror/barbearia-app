@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated to TypeScript; detailed typing is staged per module.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -7,6 +8,8 @@ import GrowthAssistant from "../demo/GrowthAssistant";
 import WorkspaceBrandEditor from "./WorkspaceBrandEditor";
 import DemoOnboarding from "./DemoOnboarding";
 import {ClientDesk,ClubDesk} from "../demo/CommercialDesk";
+import api from "../../lib/api";
+import {isLocalMode} from "../../lib/local-mode";
 import {
   fetchAgendamentos,
   concluirAgendamento,
@@ -33,6 +36,8 @@ export default function Workspace({demoMode=false}) {
 
   const [abaAtiva, setAbaAtiva] = useState("pendentes");
   const [editorSeed,setEditorSeed]=useState(null);
+  const [currentWorkspace,setCurrentWorkspace]=useState(null);
+  const [localClients,setLocalClients]=useState(null);
 
   const [agendamentos, setAgendamentos] = useState([]);
   const [agendamentosConcluidos, setAgendamentosConcluidos] = useState([]);
@@ -46,6 +51,9 @@ export default function Workspace({demoMode=false}) {
   const [day,setDay]=useState("");
   const [confirmAction,setConfirmAction]=useState(null);
   const filterList=(items)=>items.filter(a=>(!day||String(a.date).slice(0,10)===day)&&(!search||[a.name,a.service,a.phone].some(v=>String(v||"").toLocaleLowerCase("pt-BR").includes(search.toLocaleLowerCase("pt-BR")))));
+  const allAppointments=[...agendamentos,...agendamentosConcluidos,...agendamentosCancelados];
+  const completedRevenue=agendamentosConcluidos.reduce((sum,item)=>sum+(Number(item.priceCents)||0),0);
+  const bookedValue=agendamentos.reduce((sum,item)=>sum+(Number(item.priceCents)||0),0);
 
   const [novoAgendamento, setNovoAgendamento] = useState({
     nome: "",
@@ -84,6 +92,11 @@ export default function Workspace({demoMode=false}) {
 
     setUser({ token });
 
+    if(isLocalMode){
+      api.get("/local/clients").then(({data})=>setLocalClients(Array.isArray(data)?data:[])).catch(()=>setLocalClients([]));
+      api.get("/workspaces/mine").then(({data})=>{if(data?.[0])setCurrentWorkspace(data[0]);else window.location.href="/painel/configuracao";}).catch(()=>setCurrentWorkspace(null));
+    }
+
     setLoading(true);
     atualizarListas(token).finally(() => setLoading(false));
   }, []);
@@ -108,7 +121,7 @@ export default function Workspace({demoMode=false}) {
         user.token
       );
 
-      setNotice("Agendamento criado com sucesso!");
+      setNotice(isLocalMode ? "Agendamento simulado criado neste navegador." : "Agendamento criado com sucesso!");
 
       setNovoAgendamento({
         nome: "",
@@ -169,13 +182,14 @@ export default function Workspace({demoMode=false}) {
         <nav aria-label="Menu de gestão"><p>OPERAÇÃO</p>
           {[[ "pendentes","Pendentes","Agenda",CalendarDays],["novo","Novo agendamento","Novo agendamento",FiPlus],["concluidos","Concluídos","Concluídos",FiCheck],["cancelados","Cancelados","Cancelados",FiX]].map(([id,label,display,Icon])=><button key={id} aria-label={label} aria-current={abaAtiva===id?"page":undefined} onClick={()=>setAbaAtiva(id)}><Icon size={19}/><span>{display}</span></button>)}
           <p>RELACIONAMENTO E NEGÓCIO</p>
-          {[[ "crm","Clientes",Users],["growth","Crescimento",Sparkles],["club","Assinaturas",Wallet]].map(([id,label,Icon])=><button key={id} aria-current={abaAtiva===id?"page":undefined} onClick={()=>setAbaAtiva(id)}><Icon size={19}/><span>{label}</span><small>Demo</small></button>)}
-          <p>CONFIGURAÇÕES</p>{!demoMode&&<><Link href="/admin/catalogo"><Scissors size={19}/> Catálogo e equipe</Link><Link href="/painel/configuracao"><Settings2 size={19}/> Meu espaço</Link></>}<button onClick={()=>setAbaAtiva("editor")} aria-current={abaAtiva==="editor"?"page":undefined}><LayoutDashboard size={19}/> Editor visual <small>Demo</small></button>{demoMode&&<button onClick={()=>setAbaAtiva("setup")} aria-current={abaAtiva==="setup"?"page":undefined}><Settings2 size={19}/> Configurar espaço</button>}
+          {[[ "crm","Clientes",Users],["growth","Planejamento",Sparkles],["club","Simulador de clube",Wallet],["finance","Financeiro",Wallet]].map(([id,label,Icon])=><button key={id} aria-current={abaAtiva===id?"page":undefined} onClick={()=>setAbaAtiva(id)}><Icon size={19}/><span>{label}</span></button>)}
+          <p>CONFIGURAÇÕES</p>{!demoMode&&<><Link href="/admin/catalogo"><Scissors size={19}/> Catálogo e equipe</Link><Link href="/painel/configuracao"><Settings2 size={19}/> Meu espaço</Link></>}<button onClick={()=>setAbaAtiva("editor")} aria-current={abaAtiva==="editor"?"page":undefined}><LayoutDashboard size={19}/> Identidade visual</button>{demoMode&&<button onClick={()=>setAbaAtiva("setup")} aria-current={abaAtiva==="setup"?"page":undefined}><Settings2 size={19}/> Configurar espaço</button>}
         </nav><button className="workspace-logout" aria-label="Sair" onClick={handleLogout}><FiLogOut size={19}/> Sair</button>
       </aside>
       <section className="workspace-content">
         {/* Topbar */}
         {demoMode&&<p className="workspace-demo-banner" role="status">MODO DEMONSTRAÇÃO · Sem API, conta real ou banco de dados. Alterações de agenda são locais e reiniciam ao recarregar.</p>}
+        {isLocalMode&&!demoMode&&<p className="workspace-demo-banner" role="status">SIMULAÇÃO LOCAL · Agenda, clientes, catálogo e identidade são dados simulados neste navegador.</p>}
         <div className="workspace-top"><span className="workspace-breadcrumb">Workspace / Gestão</span><div className="workspace-account">
 
           {userInfo.avatar ? (
@@ -196,7 +210,7 @@ export default function Workspace({demoMode=false}) {
         </div>
 
 
-        </div><header className="workspace-heading"><div><span className="platform-eyebrow">SEU ESPAÇO DE TRABALHO</span><h1>{({crm:"Clientes",growth:"Crescimento",club:"Assinaturas",editor:"Meu aplicativo",setup:"Configure seu espaço"})[abaAtiva]||"Sua agenda"}</h1><p>Organize o dia e acompanhe seu negócio.</p></div><span className="workspace-badge">Área profissional</span></header>
+        </div><header className="workspace-heading"><div><span className="platform-eyebrow">SEU ESPAÇO DE TRABALHO</span><h1>{({crm:"Clientes",growth:"Planejamento",club:"Simulador de clube",finance:"Financeiro",editor:"Identidade visual",setup:"Configure seu espaço"})[abaAtiva]||"Sua agenda"}</h1><p>Organize o dia e acompanhe seu negócio.</p></div><span className="workspace-badge">{isLocalMode?"Dados locais":"Área profissional"}</span></header>
         <div className="workspace-metrics">
           {[["Pendentes",agendamentos.length],["Concluídos",agendamentosConcluidos.length],["Cancelados",agendamentosCancelados.length]].map(([label,count])=><div key={label} className="workspace-metric"><p className="text-xs text-stone-300 break-words">{label}</p><p className="mt-2 text-2xl font-bold text-[#eab77a]">{count}</p></div>)}
         </div>
@@ -218,7 +232,7 @@ export default function Workspace({demoMode=false}) {
               {!filterList(agendamentos).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento pendente.</p>}
               {filterList(agendamentos).map((a) => (
                 <CardAgendamento
-                  demoMode={demoMode}
+                  demoMode={demoMode || isLocalMode}
                   key={a.id}
                   ag={a}
                   onConcluir={id=>setConfirmAction({id,kind:"complete"})}
@@ -238,7 +252,7 @@ export default function Workspace({demoMode=false}) {
             <div className="workspace-appointments">
               {!filterList(agendamentosConcluidos).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento concluído.</p>}
               {filterList(agendamentosConcluidos).map((a) => (
-                <CardAgendamento demoMode={demoMode} key={a.id} ag={a} concluido />
+                <CardAgendamento demoMode={demoMode || isLocalMode} key={a.id} ag={a} concluido />
               ))}
             </div>
           </>
@@ -253,7 +267,7 @@ export default function Workspace({demoMode=false}) {
             <div className="workspace-appointments">
               {!filterList(agendamentosCancelados).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento cancelado.</p>}
               {filterList(agendamentosCancelados).map((a) => (
-                <CardAgendamento demoMode={demoMode} key={a.id} ag={a} cancelado />
+                <CardAgendamento demoMode={demoMode || isLocalMode} key={a.id} ag={a} cancelado />
               ))}
             </div>
           </>
@@ -324,8 +338,9 @@ export default function Workspace({demoMode=false}) {
             </form>
           </>
         )}
-        {["crm","growth","club"].includes(abaAtiva)&&<section className="workspace-demo" aria-label="Recursos demonstrativos"><p className="workspace-demo-banner">DEMONSTRAÇÃO · Dados fictícios, sem alterações na agenda, clientes ou pagamentos reais.</p>{abaAtiva==="crm"&&<ClientDesk/>}{abaAtiva==="growth"&&<GrowthAssistant brandId="workspace-demo" onNavigate={p=>setAbaAtiva(p==="clients"?"crm":"pendentes")}/>} {abaAtiva==="club"&&<ClubDesk/>}</section>}
-        {abaAtiva==="editor"&&<WorkspaceBrandEditor initial={demoMode?editorSeed:null}/>}{abaAtiva==="setup"&&demoMode&&<DemoOnboarding onFinish={value=>{setEditorSeed(value);setAbaAtiva("editor");}}/>}
+        {["crm","growth","club"].includes(abaAtiva)&&<section className="workspace-module" aria-label="Ferramentas do negócio">{abaAtiva==="crm"&&<ClientDesk clients={isLocalMode?(localClients||[]):null} local={isLocalMode} />}{abaAtiva==="growth"&&<GrowthAssistant brandId="workspace-local" appointments={isLocalMode?allAppointments:null} clients={isLocalMode?(localClients||[]):null} local={isLocalMode} onNavigate={p=>setAbaAtiva(p==="clients"?"crm":"pendentes")}/>} {abaAtiva==="club"&&<ClubDesk/>}</section>}
+        {abaAtiva==="finance"&&<section className="workspace-finance" aria-label="Resumo financeiro"><p className="platform-eyebrow">VALORES CALCULADOS DAS RESERVAS</p><h2>Movimento registrado</h2><div className="workspace-finance-grid"><article><small>Valor de atendimentos concluídos</small><strong>{(completedRevenue/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></article><article><small>Valor de reservas ativas</small><strong>{(bookedValue/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</strong></article><article><small>Atendimentos concluídos</small><strong>{agendamentosConcluidos.length}</strong></article></div><p>Os valores usam o preço cadastrado no serviço. Nenhum pagamento é processado nesta versão local.</p></section>}
+        {abaAtiva==="editor"&&<WorkspaceBrandEditor initial={currentWorkspace||(demoMode?editorSeed:null)} workspaceId={currentWorkspace?.id}/>}{abaAtiva==="setup"&&demoMode&&<DemoOnboarding onFinish={value=>{setEditorSeed(value);setAbaAtiva("editor");}}/>}
       </section>
     </main>
   );

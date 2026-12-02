@@ -1,0 +1,40 @@
+"use client";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import {useRouter} from "next/navigation";
+import ExperienceShell from "../../components/ExperienceShell";
+import WorkspaceBrandEditor from "../../components/WorkspaceBrandEditor";
+import api from "../../../lib/api";
+import {isLocalMode,setActiveWorkspace} from "../../../lib/local-mode";
+
+const normalize=v=>v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+export default function Setup(){
+ const router=useRouter();
+ const [items,setItems]=useState([]),[name,setName]=useState(""),[slug,setSlug]=useState(""),[origin,setOrigin]=useState(""),[state,setState]=useState("loading"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ async function load(){
+  setState("loading");setError("");
+  try{const {data}=await api.get("/workspaces/mine");if(!Array.isArray(data))throw Error("Invalid response");setItems(data);if(data[0])setActiveWorkspace(data[0].slug);setState("ready");}
+  catch(e){if(e.response?.status===401){localStorage.removeItem("token");router.replace("/comece");return;}setError(e.response?.status===404?"O servidor ainda não disponibiliza espaços.":!e.response?"Não foi possível conectar ao serviço.":"Não foi possível carregar seus espaços.");setState("error");}
+ }
+ useEffect(()=>{setOrigin(window.location.origin);if(!localStorage.getItem("token")){router.replace("/comece");return;}load();},[]);
+ async function action(fn,success){if(busy)return;setBusy(true);setError("");setNotice("");try{await fn();setNotice(success);await load();}catch(e){if(e.response?.status===401){localStorage.removeItem("token");router.replace("/comece");return;}setError(e.response?.status===409?"Este endereço já está em uso. Escolha outro.":e.response?.status===400?"Confira o nome e o endereço do link.":e.response?.status===404?"O serviço ainda não oferece esta operação.":!e.response?"Não foi possível conectar ao serviço.":"Não foi possível salvar. Tente novamente.");}finally{setBusy(false);}}
+ return <ExperienceShell variant="professional" eyebrow="Meu espaço" title="Configure sua barbearia" description="Prepare o perfil, personalize sua identidade e publique um link para seus clientes.">
+  {state==="loading"&&<p role="status">Carregando espaços…</p>}{error&&<p role="alert" className="mb-4 text-red-700">{error}</p>}{notice&&<p role="status" className="mb-4 text-green-800">{notice}</p>}{state==="error"&&<button className="ui-secondary" onClick={load}>Tentar novamente</button>}
+  {state==="ready"&&<div className="space-y-7">
+   <div className="setup-steps"><span data-current={!items.length}>01 Espaço</span><span data-current={items.some(w=>w.status==="DRAFT")}>02 Identidade</span><span data-current={items.some(w=>w.status==="PUBLISHED")}>03 Publicação</span></div>
+   {!items.length&&<form className="space-y-4 rounded-2xl border border-stone-300 bg-white p-5" onSubmit={e=>{e.preventDefault();action(async()=>{await api.post("/workspaces",{name:name.trim(),slug});setName("");setSlug("");},"Espaço criado. Agora personalize a identidade e publique o perfil.");}}>
+    <div><h2 className="text-xl font-bold">Crie seu espaço</h2><p className="mt-1 text-sm text-stone-600">O nome e o link poderão ser compartilhados com seus clientes.</p></div>
+    <label className="block text-sm">Nome da barbearia<input className="ui-field mt-2" required minLength={2} maxLength={120} value={name} onChange={e=>{const next=e.target.value;setName(next);if(!slug||slug===normalize(name))setSlug(normalize(next).slice(0,60));}}/></label>
+    <label className="block text-sm">Endereço do link<input className="ui-field mt-2" required minLength={3} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} onChange={e=>setSlug(e.target.value)}/></label>
+    <p className="break-all text-xs text-stone-600">{origin}/b/{slug||"sua-barbearia"}</p><button className="ui-primary w-full" disabled={busy}>{busy?"Criando…":"Criar espaço"}</button>
+   </form>}
+   {items.map(w=><article key={w.id} className="space-y-4 rounded-2xl border border-stone-300 bg-white p-5 text-stone-900">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><span className="platform-eyebrow">{w.status==="PUBLISHED"?"PERFIL PUBLICADO":"RASCUNHO"}</span><h2 className="mt-2 text-2xl font-bold">{w.name}</h2></div><span className="rounded-full border border-stone-300 px-3 py-1 text-sm">{w.status==="PUBLISHED"?"Visível para clientes":"Em preparação"}</span></div>
+    <WorkspaceBrandEditor key={w.id+JSON.stringify(w.brand||{})} initial={w} workspaceId={w.id}/>
+    <div className="flex flex-wrap gap-2"><Link href="/admin/catalogo" className="ui-secondary">Gerenciar serviços e equipe</Link>{w.status==="DRAFT"&&<button className="ui-primary" disabled={busy} onClick={()=>action(()=>api.patch("/workspaces/"+w.id+"/publish"),"Perfil publicado.")}>Publicar perfil</button>}</div>
+    {w.status==="PUBLISHED"&&<><label className="block text-sm font-semibold">Link do perfil<input className="ui-field mt-2" readOnly value={origin+"/b/"+w.slug} onFocus={e=>e.target.select()}/></label><div className="flex flex-wrap gap-2"><button className="ui-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(origin+"/b/"+w.slug);setNotice("Link copiado.");}catch{setNotice("Selecione o endereço para copiar.");}}}>Copiar link</button>{!isLocalMode&&<a className="ui-secondary" href={"https://wa.me/?text="+encodeURIComponent(origin+"/b/"+w.slug)} target="_blank" rel="noopener noreferrer">Compartilhar</a>}<Link className="ui-primary" href={"/b/"+w.slug}>Ver perfil público</Link></div><p className="text-sm text-stone-600">{isLocalMode?"Perfil e reservas simulados neste navegador.":"Clientes podem consultar serviços e reservar horários no perfil."}</p></>}
+   </article>)}
+   <div className="flex flex-wrap gap-3"><Link className="ui-secondary" href="/admin">Abrir agenda e painel</Link><button className="ui-secondary" onClick={()=>{localStorage.removeItem("token");sessionStorage.removeItem("bookingDraft");router.replace("/comece");}}>Sair</button></div>
+  </div>}
+ </ExperienceShell>;
+}

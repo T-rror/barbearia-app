@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated to TypeScript; detailed typing is staged per module.
 "use client";
 
 import {useState} from "react";
@@ -24,7 +25,7 @@ export function BrandApp({brand}){
  const nav=[["home","Início",House],["book","Agendar",CalendarDays],["reservations","Reservas",Clock3],["profile","Perfil",UserRound]];
  const solo=brand.id==="studio";
  return <section style={theme(brand)} className={styles.tenant} data-brand={brand.id} data-layout={brand.layout} aria-label={"Aplicativo demonstrativo "+brand.name}>
- <header className={styles.tenantHead}><div className={styles.brandMark}><Scissors size={21} aria-hidden="true"/></div><div className={styles.brandTitle}><strong>{brand.name}</strong><small>{brand.city}</small></div><span className={styles.demoPill}>DEMO</span></header>
+ <header className={styles.tenantHead}><div className={styles.brandMark}><Scissors size={21} aria-hidden="true"/></div><div className={styles.brandTitle}><strong>{brand.name}</strong><small>{brand.city}</small></div><span className={styles.demoPill}>PRÉVIA</span></header>
  <div className={styles.tenantBody}>
  {tab==="home"&&<>
  <div className={styles.heroPhoto} style={{backgroundImage:"linear-gradient(0deg, rgba(0,0,0,.88), rgba(0,0,0,.12)), url("+brand.photo+")"}}><span>SEU MOMENTO</span><h2>{brand.tag}</h2><p>Reserve com quem conhece seu estilo.</p></div>

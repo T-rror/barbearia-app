@@ -1,3 +1,4 @@
+// @ts-nocheck -- migrated to TypeScript; detailed typing is staged per module.
 "use client";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
