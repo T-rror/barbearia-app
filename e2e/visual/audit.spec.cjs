@@ -25,6 +25,8 @@ for(const width of [390,1440])test("baseline accessibility and performance "+wid
   for(const brand of ["Urban Barber","Classic Club","Studio 21"]){await page.getByRole("button",{name:brand,exact:true}).click();await expect(page.getByRole("region",{name:"Aplicativo demonstrativo "+brand})).toBeVisible();await capture(brand);}
   await mode(page,"Editor visual");await capture("editor");
   await mode(page,"Painel SaaS");await expect(page.getByRole("region",{name:"Assistente de crescimento"})).toBeVisible();await capture("dashboard");
- }finally{await fs.writeFile(info.outputPath("audit.json"),JSON.stringify(report,null,2));}
+  await page.getByRole("button",{name:"Clientes",exact:true}).click();await capture("crm");
+  await page.getByRole("button",{name:"Crescimento",exact:true}).click();await capture("club");
+ }finally{await fs.writeFile(info.outputPath("audit.json"),JSON.stringify(report,null,2));for(const row of report)console.log("AUDIT "+width+" "+JSON.stringify(row));}
  // Baseline only: findings saved for review, no claim of WCAG conformance.
 });

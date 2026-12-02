@@ -27,6 +27,10 @@ jobs:
           mkdir -p e2e/coverage
           set -o pipefail
           node --test --experimental-test-coverage --test-coverage-include=src/lib/growth-demo.cjs test/growth-demo.test.cjs | tee e2e/coverage/growth-engine.txt
+      - name: Instrument commercial and branding coverage (Node V8)
+        run: |
+          set -o pipefail
+          node --test --experimental-test-coverage --test-coverage-include=src/lib/commercial-demo.cjs --test-coverage-include=src/lib/brand-demo.cjs test/commercial-demo.test.cjs test/brand-demo.test.cjs | tee e2e/coverage/commercial-brand.txt
       - name: Install pinned browser test dependencies
         run: npm install --prefix e2e --no-audit --no-fund
       - name: Install browsers
