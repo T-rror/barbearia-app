@@ -32,6 +32,7 @@ export default function Workspace({demoMode=false}) {
   const [userInfo, setUserInfo] = useState({ name: "", avatar: "" });
 
   const [abaAtiva, setAbaAtiva] = useState("pendentes");
+  const [editorSeed,setEditorSeed]=useState(null);
 
   const [agendamentos, setAgendamentos] = useState([]);
   const [agendamentosConcluidos, setAgendamentosConcluidos] = useState([]);
@@ -277,13 +278,13 @@ export default function Workspace({demoMode=false}) {
 
               <input
                 type="text"
-                placeholder="Telefone"
+                placeholder={demoMode?"Telefone fictício (opcional)":"Telefone"}
                 className="w-full p-3 rounded bg-[#1b1916] border border-stone-700"
                 value={novoAgendamento.telefone}
                 onChange={(e) =>
                   setNovoAgendamento({ ...novoAgendamento, telefone: e.target.value })
                 }
-                required
+                required={!demoMode}
               />
 
               <input
@@ -324,7 +325,7 @@ export default function Workspace({demoMode=false}) {
           </>
         )}
         {["crm","growth","club"].includes(abaAtiva)&&<section className="workspace-demo" aria-label="Recursos demonstrativos"><p className="workspace-demo-banner">DEMONSTRAÇÃO · Dados fictícios, sem alterações na agenda, clientes ou pagamentos reais.</p>{abaAtiva==="crm"&&<ClientDesk/>}{abaAtiva==="growth"&&<GrowthAssistant brandId="workspace-demo" onNavigate={p=>setAbaAtiva(p==="clients"?"crm":"pendentes")}/>} {abaAtiva==="club"&&<ClubDesk/>}</section>}
-        {abaAtiva==="editor"&&<WorkspaceBrandEditor/>}{abaAtiva==="setup"&&demoMode&&<DemoOnboarding onFinish={()=>setAbaAtiva("editor")}/>}
+        {abaAtiva==="editor"&&<WorkspaceBrandEditor initial={demoMode?editorSeed:null}/>}{abaAtiva==="setup"&&demoMode&&<DemoOnboarding onFinish={value=>{setEditorSeed(value);setAbaAtiva("editor");}}/>}
       </section>
     </main>
   );

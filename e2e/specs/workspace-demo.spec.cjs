@@ -10,6 +10,6 @@ test("isolated workspace simulation operates without backend or token",async({pa
  await page.getByRole("button",{name:"Salvar exemplo local"}).click();await expect(page.getByText("Rascunho de exemplo salvo neste navegador.")).toBeVisible();
  await page.getByRole("button",{name:"Configurar espaço"}).click();await page.getByRole("button",{name:"Autônomo",exact:true}).click();await page.getByRole("button",{name:"Continuar",exact:true}).click();await page.getByLabel("Nome do espaço de exemplo").fill("Minha barbearia");await page.getByRole("button",{name:"Continuar",exact:true}).click();await page.getByRole("button",{name:"Continuar",exact:true}).click();await expect(page.getByText("Minha barbearia · Autônomo")).toBeVisible();
  await page.getByRole("button",{name:"Abrir editor de exemplo"}).click();await expect(page.getByRole("region",{name:"Editor de marca demonstrativo"})).toBeVisible();
- expect(apiCalls).toEqual([]);expect(await page.evaluate(()=>localStorage.getItem("token"))).toBeNull();
+ await expect(page.getByLabel("Nome comercial")).toHaveValue("Minha barbearia");expect(apiCalls).toEqual([]);expect(await page.evaluate(()=>localStorage.getItem("token"))).toBeNull();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });

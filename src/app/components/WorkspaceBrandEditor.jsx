@@ -2,8 +2,8 @@
 import {useState} from "react";
 import {BrandApp,brands} from "../demo/BrandApp";
 import brandTools from "../../lib/brand-demo.cjs";
-export default function WorkspaceBrandEditor(){
- const [brand,setBrand]=useState({...brands[0]}),[notice,setNotice]=useState("");
+export default function WorkspaceBrandEditor({initial=null}){
+ const [brand,setBrand]=useState(()=>initial?{...(initial.type==="Autônomo"?brands[2]:brands[0]),name:initial.name}:{...brands[0]}),[notice,setNotice]=useState("");
  const base=brands.find(b=>b.id===brand.id);
  const key="studio-workspace-sample:"+brand.id;
  const change=(k,v)=>{setBrand(p=>({...p,[k]:v,...(k==="accent"?{on:brandTools.foreground(v)}:{})}));setNotice("");};
