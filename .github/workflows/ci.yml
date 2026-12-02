@@ -22,6 +22,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Instrument growth engine coverage (Node V8)
+        run: |
+          mkdir -p e2e/coverage
+          set -o pipefail
+          node --test --experimental-test-coverage --test-coverage-include=src/lib/growth-demo.cjs test/growth-demo.test.cjs | tee e2e/coverage/growth-engine.txt
       - name: Install pinned browser test dependencies
         run: npm install --prefix e2e --no-audit --no-fund
       - name: Install browsers
@@ -44,4 +49,5 @@ jobs:
             e2e/test-results/
             e2e/visual-results/
             e2e/visual-report/
+            e2e/coverage/
           retention-days: 14

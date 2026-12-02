@@ -21,4 +21,25 @@ function explain(question,p,actions){
  if(question==="next")return actions[0]?actions[0].title+". "+actions[0].why:"Nenhuma oportunidade identificada nos dados disponíveis.";
  return p.required+" atendimentos adicionais são necessários pelo ticket informado. O resultado é uma simulação de receita bruta.";
 }
-module.exports={plan,opportunities,explain};
+// Allocate the remaining target across blocks of up to seven available workdays.
+function weeklyPlan(p,days,slots){
+ if(!p.valid||!whole(days,31)||whole(slots,100)===null)return [];
+ let left=p.required;
+ const result=[];
+ for(let start=0;start<days;start+=7){
+  const workdays=Math.min(7,days-start),capacity=workdays*slots;
+  const target=Math.min(capacity,Math.ceil(left*workdays/(days-start)));
+  result.push({period:result.length+1,workdays,capacity,target});
+  left-=target;
+ }
+ return result;
+}
+function readGoal(raw){
+ try{
+  const v=JSON.parse(raw);
+  if(!v||![v.target,v.ticket,v.days,v.slots].every(Number.isSafeInteger))return null;
+  if(v.target<3000||v.target>30000||v.target%500||v.ticket<25||v.ticket>200||v.ticket%5||v.days<1||v.days>31||v.slots<0||v.slots>20)return null;
+  return {target:v.target,ticket:v.ticket,days:v.days,slots:v.slots};
+ }catch{return null;}
+}
+module.exports={plan,opportunities,explain,weeklyPlan,readGoal};
