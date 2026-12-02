@@ -7,6 +7,7 @@ import WorkspaceBrandEditor from "../../components/WorkspaceBrandEditor";
 import api from "../../../lib/api";
 import {isLocalMode,setActiveWorkspace} from "../../../lib/local-mode";
 
+import {isTenantSlug} from "../../../lib/tenant-host.cjs";
 const normalize=v=>v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 export default function Setup(){
  const router=useRouter();
@@ -22,7 +23,7 @@ export default function Setup(){
   {state==="loading"&&<p role="status">Carregando espaços…</p>}{error&&<p role="alert" className="mb-4 text-red-700">{error}</p>}{notice&&<p role="status" className="mb-4 text-green-800">{notice}</p>}{state==="error"&&<button className="ui-secondary" onClick={load}>Tentar novamente</button>}
   {state==="ready"&&<div className="space-y-7">
    <div className="setup-steps"><span data-current={!items.length}>01 Espaço</span><span data-current={items.some(w=>w.status==="DRAFT")}>02 Identidade</span><span data-current={items.some(w=>w.status==="PUBLISHED")}>03 Publicação</span></div>
-   {!items.length&&<form className="space-y-4 rounded-2xl border border-stone-300 bg-white p-5" onSubmit={e=>{e.preventDefault();action(async()=>{await api.post("/workspaces",{name:name.trim(),slug});setName("");setSlug("");},"Espaço criado. Agora personalize a identidade e publique o perfil.");}}>
+   {!items.length&&<form className="space-y-4 rounded-2xl border border-stone-300 bg-white p-5" onSubmit={e=>{e.preventDefault();if(!isTenantSlug(slug)){setError("Endereço inválido ou reservado. Escolha outro.");return;}action(async()=>{await api.post("/workspaces",{name:name.trim(),slug});setName("");setSlug("");},"Espaço criado. Agora personalize a identidade e publique o perfil.");}}>
     <div><h2 className="text-xl font-bold">Crie seu espaço</h2><p className="mt-1 text-sm text-stone-600">O nome e o link poderão ser compartilhados com seus clientes.</p></div>
     <label className="block text-sm">Nome da barbearia<input className="ui-field mt-2" required minLength={2} maxLength={120} value={name} onChange={e=>{const next=e.target.value;setName(next);if(!slug||slug===normalize(name))setSlug(normalize(next).slice(0,60));}}/></label>
     <label className="block text-sm">Endereço do link<input className="ui-field mt-2" required minLength={3} maxLength={60} pattern="[a-z0-9]+(-[a-z0-9]+)*" value={slug} onChange={e=>setSlug(e.target.value)}/></label>

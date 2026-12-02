@@ -1,4 +1,6 @@
 // @ts-nocheck -- migrated to TypeScript; detailed typing is staged per module.
+import { getDemoProfile } from "./tenant-fixtures.cjs";
+import { isTenantSlug } from "./tenant-host.cjs";
 const APP_KEY = "barbearia-local-v1";
 // The app is mock-first for local development. Live API access is opt-in.
 export const isLocalMode = process.env.NEXT_PUBLIC_APP_MODE !== "api";
@@ -139,8 +141,8 @@ async function handle(config) {
   if (parts[0] === "workspaces" && parts.length === 1 && method === "POST") {
     const current = requireUser();
     const slug = String(body.slug || "").toLowerCase();
-    if (!String(body.name || "").trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) errorResponse(config, 400, "Confira o nome e o endereço.");
-    if (!ensureSlugFree(state, slug)) errorResponse(config, 409, "Este endereço já está em uso.");
+    if (!String(body.name || "").trim() || !isTenantSlug(slug)) errorResponse(config, 400, "Confira o nome e o endereço.");
+    if (getDemoProfile(slug) || !ensureSlugFree(state, slug)) errorResponse(config, 409, "Este endereço já está em uso.");
     const item = { id: uid(), name: String(body.name).trim(), slug, timezone: "America/Sao_Paulo", status: "DRAFT", ownerId: current.id, type: "Equipe", brand: { ...workspace.brand, name: String(body.name).trim() }, services: defaultServices(), professionals: defaultProfessionals(), createdAt: new Date().toISOString() };
     state.workspaces.push(item); saveState(state); setActiveWorkspace(slug); return item;
   }
@@ -151,9 +153,11 @@ async function handle(config) {
     item.status = "PUBLISHED"; saveState(state); return { success: true };
   }
   if (parts[0] === "public" && parts[1] === "barbershops" && method === "GET") {
+    const fixture = getDemoProfile(parts[2]);
+    if (fixture) return fixture;
     const item = state.workspaces.find(w => w.slug === parts[2] && w.status === "PUBLISHED");
     if (!item) errorResponse(config, 404, "Perfil não encontrado.");
-    return { ...item, bookingEnabled: true };
+    return { id:item.id,slug:item.slug,name:item.name,status:item.status,brand:item.brand,services:item.services.filter(s=>s.active!==false),professionals:item.professionals.filter(p=>p.active!==false),bookingEnabled:true };
   }
   if (parts[0] === "local" && parts[1] === "clients" && method === "GET") {
     const current = requireOwner();

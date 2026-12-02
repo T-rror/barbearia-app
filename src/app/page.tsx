@@ -101,6 +101,7 @@ export default function Home() {
       </>}
     </section>
 
+    {isLocalMode && <section className="hub-panel" aria-label="Barbearias demonstrativas"><div className="hub-panel-heading"><div><span className="hub-kicker">MULTI-TENANT · SIMULAÇÃO</span><h2>Explore três barbearias</h2><p>Perfis de demonstração independentes. Reservas reais desativadas.</p></div></div><div className="hub-action-grid">{[["luiz","Luiz Barber"],["matheus","Matheus Barbearia"],["imperial","Imperial Barbearia"]].map(([slug,name])=><article className="hub-action-card" key={slug}><div><h3>{name}</h3><p>Perfil público de teste</p></div><Link className="hub-action-link" href={"/b/"+slug}>Ver {name}<ArrowUpRight size={16} aria-hidden="true"/></Link></article>)}</div></section>}
     <footer className="hub-footer"><span>Studio · Gestão para barbearias</span><span>{isLocalMode ? "Jornadas simuladas · dados salvos neste navegador." : "Acesse sua conta para continuar."}</span></footer>
   </main>;
 }
