@@ -23,7 +23,8 @@ export default function Start(){
    }
    const res=await api.post("/auth/signin",{email:data.email.trim(),password:data.password});
    localStorage.setItem("token",res.data.accessToken);
-   const me=await api.get("/auth/me");router.push(me.data.role==="CLIENTE"?"/agendamento":"/painel/configuracao");
+   // The professional portal uses workspace membership, never elevation of the global role.
+   await api.get("/auth/me");router.push("/painel/configuracao");
   }catch(e){localStorage.removeItem("token");setError(accountCreated?"Sua conta foi criada, mas não foi possível entrar. Use Já tenho conta para continuar.":e.response?.status===409?"Já existe uma conta com esse e-mail. Entre com sua conta.":e.response?.status===400?"Confira o nome, telefone com DDD, e-mail e senha.":e.response?.status===401?"E-mail ou senha incorretos.":!e.response?"Não foi possível conectar ao servidor. Tente novamente.":"O servidor não conseguiu concluir o cadastro. Tente novamente.");if(accountCreated)setMode("signin");}
   finally{setBusy(false);}
  }

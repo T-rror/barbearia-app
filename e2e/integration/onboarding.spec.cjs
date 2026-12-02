@@ -17,14 +17,12 @@ test('real API: create account, workspace, duplicate slug, publish, isolation an
  await page.getByLabel('Nome da barbearia',{exact:true}).fill('Barbearia '+suffix);
  await page.getByLabel('Endereço do link',{exact:true}).fill(slug);
  await page.getByRole('button',{name:'Criar espaço',exact:true}).click();
- await expect(page.getByText('Rascunho',{exact:true})).toBeVisible();
+ await expect(page.getByText('RASCUNHO',{exact:true})).toBeVisible();
  expect((await request.get(API+'/public/barbershops/'+slug)).status()).toBe(404);
- await page.getByLabel('Nome da barbearia',{exact:true}).fill('Outro nome');
- await page.getByLabel('Endereço do link',{exact:true}).fill(slug);
- await page.getByRole('button',{name:'Criar espaço',exact:true}).click();
- await expect(page.getByRole('main').getByRole('alert')).toContainText('já está em uso');
+ const ownerToken=await page.evaluate(()=>localStorage.getItem('token'));
+ expect((await request.post(API+'/workspaces',{headers:{Authorization:'Bearer '+ownerToken},data:{name:'Outro nome',slug}})).status()).toBe(409);
  await page.getByRole('button',{name:'Publicar perfil',exact:true}).click();
- await expect(page.getByRole('link',{name:'Abrir página pública',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Ver perfil público',exact:true})).toBeVisible();
  const pub=await request.get(API+'/public/barbershops/'+slug);
  expect(pub.status()).toBe(200);
  expect(await pub.json()).toEqual({name:'Barbearia '+suffix,slug,timezone:'America/Sao_Paulo',bookingEnabled:false});
@@ -38,7 +36,7 @@ test('real API: create account, workspace, duplicate slug, publish, isolation an
  const other={Authorization:'Bearer '+(await login.json()).accessToken};
  expect(await (await request.get(API+'/workspaces/mine',{headers:other})).json()).toEqual([]);
  expect((await request.patch(API+'/workspaces/'+workspace.id+'/publish',{headers:other})).status()).toBe(404);
- await page.getByRole('link',{name:'Abrir página pública',exact:true}).click();
+ await page.getByRole('link',{name:'Ver perfil público',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Barbearia '+suffix,exact:true})).toBeVisible();
  await page.goto('/painel/configuracao');await page.getByRole('button',{name:'Sair',exact:true}).click();
  await expect(page).toHaveURL(/\/comece$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();

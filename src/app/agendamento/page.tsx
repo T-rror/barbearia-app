@@ -16,16 +16,20 @@ export default function FormularioAgendamento(){
  const {register,handleSubmit,setValue,watch,formState:{errors,isSubmitting}}=useForm({defaultValues:{date:today(),time:"",service:"",professional:""}});
  const [slots,setSlots]=useState([]),[catalog,setCatalog]=useState([]),[professionals,setProfessionals]=useState([]),[state,setState]=useState("loading"),[notice,setNotice]=useState(""),[receipt,setReceipt]=useState(null);
  const seq=useRef(0);
+ const blocked=useRef(false);
  useEffect(()=>{
    const requestedWorkspace=new URLSearchParams(window.location.search).get("workspace");
-   if(requestedWorkspace)setActiveWorkspace(requestedWorkspace);
    let draft=null;try{draft=JSON.parse(sessionStorage.getItem("bookingDraft")||"null");}catch{}
-   if(draft?.workspaceSlug)setActiveWorkspace(draft.workspaceSlug);
+   if(requestedWorkspace && draft?.workspaceSlug && draft.workspaceSlug!==requestedWorkspace) draft=null;
+   const target=requestedWorkspace||draft?.workspaceSlug;
+   if(target&&!isLocalMode){blocked.current=true;setState("error");setNotice("Reservas por estabelecimento ainda não estão disponíveis.");return;}
+   if(target)setActiveWorkspace(target);
    const date=draft?.date>=today()&&draft.service?draft.date:today();
    if(draft?.service)setValue("service",draft.service);
    Promise.all([api.get("/catalog/services"),api.get("/catalog/professionals")]).then(([services,team])=>{setCatalog(Array.isArray(services.data)?services.data:[]);setProfessionals(Array.isArray(team.data)?team.data:[]);}).catch(()=>{setCatalog([]);setProfessionals([]);}).finally(()=>load(date,draft?.time));
  },[]);
  async function load(date,preferred,selectedProfessional){
+   if(blocked.current)return;
    const current=++seq.current;
    setSlots([]);setValue("time","");setNotice("");setState("loading");
    if(!date||date<today()){setState("error");return;}
@@ -45,6 +49,7 @@ export default function FormularioAgendamento(){
    }catch{if(current===seq.current)setState("error");}
  }
  async function onSubmit(data){
+   if(blocked.current)return;
    setNotice("");
    const token=localStorage.getItem("token");
    if(!token){sessionStorage.setItem("bookingDraft",JSON.stringify(data));router.push("/signin");return;}

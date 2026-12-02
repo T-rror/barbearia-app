@@ -25,7 +25,7 @@ test("real booking: signup, signin, reserve, persist, ownership, reschedule, can
  await page.getByRole("link",{name:"Meus agendamentos"}).click();
  await page.getByRole("button",{name:"Remarcar",exact:true}).click();
  await page.getByLabel("Novo horário").fill("09:40");await page.getByRole("button",{name:"Confirmar",exact:true}).click();
- await expect(page.getByText("Agendamento remarcado.")).toBeVisible();
+ await expect(page.getByText("Reserva remarcada.")).toBeVisible();
  res=await request.get(API+"/appointment/mine",{headers});expect((await res.json()).find(a=>a.id===item.id).time).toBe("09:40");
  await page.reload();await expect(page.getByText(/09:40/)).toBeVisible();
  await page.getByRole("button",{name:"Cancelar reserva"}).click();await page.getByRole("button",{name:"Confirmar",exact:true}).click();await expect(page.getByText("Cancelado",{exact:true})).toBeVisible();
@@ -40,7 +40,7 @@ test("real booking: admin creates and completes an appointment",async({page,requ
  await page.locator('input[type=date]').fill(date);await page.locator('input[type=time]').fill("10:20");
  await page.getByRole("button",{name:"Criar",exact:true}).click();
  await expect(page.getByText(name,{exact:true})).toBeVisible();
- const card=page.getByText(name,{exact:true}).locator("..");
+ const card=page.locator(".workspace-appointment").filter({has:page.getByText(name,{exact:true})});
  await card.getByRole("button",{name:"Concluir agendamento"}).click();await page.getByRole("button",{name:"Confirmar alteração"}).click();
  await page.getByRole("button",{name:"Concluídos",exact:true}).click();await expect(page.getByText(name,{exact:true})).toBeVisible();
  const res=await request.get(API+"/appointment",{headers:await auth(page)});expect(res.status()).toBe(200);expect((await res.json()).concluidos.some(a=>a.name===name)).toBe(true);

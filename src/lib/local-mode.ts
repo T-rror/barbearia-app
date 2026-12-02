@@ -110,6 +110,8 @@ async function handle(config) {
   const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
   const body = payloadOf(config);
   const user = tokenUser(config);
+  // Public fixture addresses and unknown selected workspaces must never fall back to another agenda.
+  if (["catalog","appointment"].includes(parts[0]) && (getDemoProfile(activeSlug()) || !state.workspaces.some(w=>w.slug===activeSlug()))) errorResponse(config,404,"Agenda não disponível neste espaço.");
   const workspace = workspaceFor(state);
   const requireUser = () => { if (!user) errorResponse(config, 401, "Entre para continuar."); return user; };
   const requireStaff = () => { const current = requireUser(); if (!["ADMIN", "BARBEIRO"].includes(current.role)) errorResponse(config, 403, "Acesso restrito à equipe."); return current; };
