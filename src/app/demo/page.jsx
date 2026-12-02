@@ -23,7 +23,7 @@ function BrandApp({brand}){
  const reset=(id="combo")=>{setService(id);setStep(0);setTab("book");};
  const nav=[["home","Início",House],["book","Agendar",CalendarDays],["reservations","Reservas",Clock3],["profile","Perfil",UserRound]];
  const solo=brand.id==="studio";
- return <section style={theme(brand)} className={styles.tenant} aria-label={"Aplicativo demonstrativo "+brand.name}>
+ return <section style={theme(brand)} className={styles.tenant} data-brand={brand.id} aria-label={"Aplicativo demonstrativo "+brand.name}>
  <header className={styles.tenantHead}><div className={styles.brandMark}><Scissors size={21} aria-hidden="true"/></div><div className={styles.brandTitle}><strong>{brand.name}</strong><small>{brand.city}</small></div><span className={styles.demoPill}>DEMO</span></header>
  <div className={styles.tenantBody}>
  {tab==="home"&&<>
@@ -54,13 +54,13 @@ const opportunities=[{title:"Horários vagos",detail:"4 vagas nesta semana",icon
 function Business({brand,onMode}){
  const [panel,setPanel]=useState("today");
  const modules=[["today","Hoje",LayoutDashboard],["agenda","Agenda",CalendarDays],["clients","Clientes",Users],["growth","Crescimento",Sparkles],["finance","Financeiro",Wallet]];
- return <div className={styles.business}><aside className={styles.side}><div className={styles.workspace}><Scissors size={22}/><div><strong>{brand.name}</strong><small>Workspace de demonstração</small></div></div>{modules.map(([id,label,Icon])=><button key={id} aria-current={panel===id?"page":undefined} onClick={()=>setPanel(id)}><Icon size={18}/>{label}</button>)}<button onClick={()=>onMode("editor")}><Palette size={18}/> Meu aplicativo</button></aside><main className={styles.bizMain}><span className={styles.kicker}>GESTÃO / {modules.find(m=>m[0]===panel)?.[1]}</span><h2>{panel==="today"?"Seu negócio, hoje.":modules.find(m=>m[0]===panel)?.[1]}</h2><p className={styles.dim}>Amostra ilustrativa · nenhum dado real.</p>
+ return <div className={styles.business}><aside className={styles.side}><div className={styles.workspace}><Scissors size={22}/><div><strong>{brand.name}</strong><small>Workspace de demonstração</small></div></div>{modules.map(([id,label,Icon])=><button key={id} aria-current={panel===id?"page":undefined} onClick={()=>setPanel(id)}><Icon size={18}/>{label}</button>)}<button onClick={()=>onMode("editor")}><Palette size={18}/> Meu aplicativo</button></aside><section className={styles.bizMain} aria-label="Gestão demonstrativa"><span className={styles.kicker}>GESTÃO / {modules.find(m=>m[0]===panel)?.[1]}</span><h2>{panel==="today"?"Seu negócio, hoje.":modules.find(m=>m[0]===panel)?.[1]}</h2><p className={styles.dim}>Amostra ilustrativa · nenhum dado real.</p>
  {panel==="today"&&<><div className={styles.metrics}>{[["Receita ilustrativa","R$ 1.240"],["Atendimentos","18"],["Ocupação","78%"]].map(([n,v])=><article key={n}><small>{n}</small><strong>{v}</strong></article>)}</div><GrowthAssistant key={brand.id} brandId={brand.id} onNavigate={setPanel}/><h3>Resumo de oportunidades</h3>{opportunities.map((o,i)=><article className={styles.bizCard} key={o.title}><o.icon size={22}/><div><strong>{o.title}</strong><small>{o.detail}</small></div><button onClick={()=>setPanel(["agenda","clients","growth"][i])}>{o.action} <ChevronRight size={15}/></button></article>)}</>}
  {panel==="agenda"&&<><h3>Agenda por profissional</h3><div className={styles.schedule}>{staff.map((name,i)=><article key={name}><strong>{name}</strong><small>14h — 18h</small>{["14:00","15:00","16:00","17:00"].map((h,j)=><div key={h} data-free={(i+j)%3===0}>{h}<span>{(i+j)%3===0?"Livre":"Atendimento demo"}</span></div>)}</article>)}</div></>}
  {panel==="clients"&&<><h3>Clientes e retorno</h3>{["Cliente A","Cliente B","Cliente C"].map((n,i)=><article className={styles.bizCard} key={n}><UserRound/><div><strong>{n}</strong><small>Último atendimento há {25+i*10} dias · fictício</small></div></article>)}</>}
  {panel==="growth"&&<><GrowthAssistant key={brand.id} brandId={brand.id} onNavigate={setPanel}/><h3>Clube, retorno e encaixes</h3>{opportunities.map(o=><article className={styles.bizCard} key={o.title}><o.icon/><div><strong>{o.title}</strong><small>{o.detail}</small></div></article>)}<p className={styles.dim}>Sugestões demonstrativas; nenhum envio de mensagens.</p></>}
  {panel==="finance"&&<><h3>Resumo ilustrativo</h3><div className={styles.metrics}>{[["Receita","R$ 1.240"],["Comissões","R$ 496"],["Saldo bruto","R$ 744"]].map(([n,v])=><article key={n}><small>{n}</small><strong>{v}</strong></article>)}</div></>}
- </main></div>;
+ </section></div>;
 }
 export default function StudioDemo(){
  const [brand,setBrand]=useState(brands[0]),[mode,setMode]=useState("client"),[device,setDevice]=useState("mobile"),[setup,setSetup]=useState(0),[menu,setMenu]=useState(false);
