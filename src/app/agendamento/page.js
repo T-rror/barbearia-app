@@ -59,5 +59,5 @@ export default function FormularioAgendamento(){
      sessionStorage.removeItem('bookingDraft');setReceipt(data);
    }catch{setNotice("Não foi possível concluir o agendamento. Confira sua conexão e tente novamente.");}
  }
- return <Formulario register={register} handleSubmit={handleSubmit} errors={errors} isSubmitting={isSubmitting} verificarHorariosDisponiveis={load} horariosDisponiveis={slots} state={state} notice={notice} receipt={receipt} onSubmit={onSubmit} selection={watch()} today={today()}/>;
+ return <Formulario setValue={setValue} register={register} handleSubmit={handleSubmit} errors={errors} isSubmitting={isSubmitting} verificarHorariosDisponiveis={load} horariosDisponiveis={slots} state={state} notice={notice} receipt={receipt} onSubmit={onSubmit} selection={watch()} today={today()}/>;
 }

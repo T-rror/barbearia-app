@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {Scissors,CalendarDays,Users,Sparkles,Wallet,Settings2,LayoutDashboard} from "lucide-react";
+import GrowthAssistant from "../demo/GrowthAssistant";
+import {ClientDesk,ClubDesk} from "../demo/CommercialDesk";
 import {
   fetchAgendamentos,
   concluirAgendamento,
@@ -151,65 +154,19 @@ export default function AdminPage() {
   }
 
   return (
-    <main className="bg-[#10100f] min-h-svh flex flex-col sm:flex-row">
-
-      {/* ------------------------------------------------------------------
-          SIDEBAR
-      ------------------------------------------------------------------ */}
-      <aside className="bg-[#1b1916] border-b sm:border-b-0 sm:border-r border-stone-800 flex sm:flex-col items-center justify-around sm:justify-start px-2 py-3 sm:py-6 gap-2 sm:gap-4 sm:w-20">
-
-        {/* Ícones da sidebar */}
-        <button
-          className={`p-3 rounded-xl ${abaAtiva === "pendentes" ? "bg-[#eab77a] !text-[#17130e]" : "bg-[#1b1916]"} text-white`}
-          aria-label="Pendentes"
-          onClick={() => setAbaAtiva("pendentes")}
-        >
-          <FiClock size={20} />
-        </button>
-
-        <button
-          className={`p-3 rounded-xl ${abaAtiva === "novo" ? "bg-[#eab77a] !text-[#17130e]" : "bg-[#1b1916]"} text-white`}
-          aria-label="Novo agendamento"
-          onClick={() => setAbaAtiva("novo")}
-        >
-          <FiPlus size={20} />
-        </button>
-
-        <button
-          className={`p-3 rounded-xl ${abaAtiva === "concluidos" ? "bg-[#eab77a] !text-[#17130e]" : "bg-[#1b1916]"} text-white`}
-          aria-label="Concluídos"
-          onClick={() => setAbaAtiva("concluidos")}
-        >
-          <FiCheck size={20} />
-        </button>
-
-        <button
-          className={`p-3 rounded-xl ${abaAtiva === "cancelados" ? "bg-[#eab77a] !text-[#17130e]" : "bg-[#1b1916]"} text-white`}
-          aria-label="Cancelados"
-          onClick={() => setAbaAtiva("cancelados")}
-        >
-          <FiX size={20} />
-        </button>
-
-        <div className="flex-grow" />
-
-        {/* Logout */}
-        <button
-          aria-label="Sair"
-          onClick={handleLogout}
-          className="p-3 rounded-xl bg-red-600 text-white hover:bg-red-700"
-        >
-          <FiLogOut size={20} />
-        </button>
+    <main className="workspace-next">
+      <aside className="workspace-sidebar">
+        <Link href="/" className="workspace-brand"><span><Scissors size={22}/></span><div><b>Studio.</b><small>Área profissional</small></div></Link>
+        <nav aria-label="Menu de gestão"><p>OPERAÇÃO</p>
+          {[[ "pendentes","Pendentes","Agenda",CalendarDays],["novo","Novo agendamento","Novo agendamento",FiPlus],["concluidos","Concluídos","Concluídos",FiCheck],["cancelados","Cancelados","Cancelados",FiX]].map(([id,label,display,Icon])=><button key={id} aria-label={label} aria-current={abaAtiva===id?"page":undefined} onClick={()=>setAbaAtiva(id)}><Icon size={19}/><span>{display}</span></button>)}
+          <p>RELACIONAMENTO E NEGÓCIO</p>
+          {[[ "crm","Clientes",Users],["growth","Crescimento",Sparkles],["club","Assinaturas",Wallet]].map(([id,label,Icon])=><button key={id} aria-current={abaAtiva===id?"page":undefined} onClick={()=>setAbaAtiva(id)}><Icon size={19}/><span>{label}</span><small>Demo</small></button>)}
+          <p>CONFIGURAÇÕES</p><Link href="/admin/catalogo"><Scissors size={19}/> Catálogo e equipe</Link><Link href="/painel/configuracao"><Settings2 size={19}/> Meu espaço</Link><Link href="/demo"><LayoutDashboard size={19}/> Editor visual · demo</Link>
+        </nav><button className="workspace-logout" aria-label="Sair" onClick={handleLogout}><FiLogOut size={19}/> Sair</button>
       </aside>
-
-      {/* ------------------------------------------------------------------
-          CONTEÚDO
-      ------------------------------------------------------------------ */}
-      <section className="min-w-0 flex-1 text-white p-4 sm:p-8 lg:p-10">
-
+      <section className="workspace-content">
         {/* Topbar */}
-        <div className="flex justify-end items-center gap-3 mb-6">
+        <div className="workspace-top"><span className="workspace-breadcrumb">Workspace / Gestão</span><div className="workspace-account">
 
           {userInfo.avatar ? (
             <img
@@ -224,17 +181,17 @@ export default function AdminPage() {
 
           <div>
             <p className="font-semibold">{userInfo.name}</p>
-            <p className="text-xs text-gray-400">Administrador</p>
+            <p className="text-xs text-gray-400">Área profissional</p>
           </div>
         </div>
 
 
-        <header className="mb-7"><p className="text-xs font-bold uppercase tracking-widest text-[#eab77a]">Área profissional</p><h1 className="mt-2 text-3xl font-bold">Sua agenda</h1><p className="mt-2 text-sm text-stone-300">Acompanhe e organize os atendimentos.</p></header>
-        <div className="mb-7 grid grid-cols-3 gap-2 sm:gap-4">
-          {[["Pendentes",agendamentos.length],["Concluídos",agendamentosConcluidos.length],["Cancelados",agendamentosCancelados.length]].map(([label,count])=><div key={label} className="min-w-0 rounded-2xl border border-stone-700 bg-[#1b1916] p-3 sm:p-5"><p className="text-xs text-stone-300 break-words">{label}</p><p className="mt-2 text-2xl font-bold text-[#eab77a]">{count}</p></div>)}
+        </div><header className="workspace-heading"><div><span className="platform-eyebrow">SEU ESPAÇO DE TRABALHO</span><h1>{({crm:"Clientes",growth:"Crescimento",club:"Assinaturas"})[abaAtiva]||"Sua agenda"}</h1><p>Organize o dia e acompanhe seu negócio.</p></div><span className="workspace-badge">Área profissional</span></header>
+        <div className="workspace-metrics">
+          {[["Pendentes",agendamentos.length],["Concluídos",agendamentosConcluidos.length],["Cancelados",agendamentosCancelados.length]].map(([label,count])=><div key={label} className="workspace-metric"><p className="text-xs text-stone-300 break-words">{label}</p><p className="mt-2 text-2xl font-bold text-[#eab77a]">{count}</p></div>)}
         </div>
         <div className="mb-5 flex flex-wrap gap-3"><Link href="/admin/catalogo" className="ui-secondary text-sm">Gerenciar catálogo</Link></div>
-        {abaAtiva!=="novo"&&<div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm text-stone-300">Buscar atendimento<input className="ui-field mt-1" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome, serviço ou telefone"/></label><label className="text-sm text-stone-300">Filtrar por data<input className="ui-field mt-1" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label></div>}
+        {["pendentes","concluidos","cancelados"].includes(abaAtiva)&&<div className="mb-5 grid gap-3 sm:grid-cols-2"><label className="text-sm text-stone-300">Buscar atendimento<input className="ui-field mt-1" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Nome, serviço ou telefone"/></label><label className="text-sm text-stone-300">Filtrar por data<input className="ui-field mt-1" type="date" value={day} onChange={e=>setDay(e.target.value)}/></label></div>}
         {confirmAction&&<section aria-label="Confirmar alteração" className="mb-5 rounded-xl border border-stone-600 p-4"><p className="font-semibold">{confirmAction.kind==="cancel"?"Cancelar este atendimento?":"Concluir este atendimento?"}</p><div className="mt-3 flex gap-2"><button className="ui-primary" onClick={async()=>{const action=confirmAction;setConfirmAction(null);await (action.kind==="cancel"?handleCancelar(action.id):handleConcluir(action.id));}}>Confirmar alteração</button><button className="ui-secondary" onClick={()=>setConfirmAction(null)}>Voltar</button></div></section>}
         {notice&&<p role="status" className="mb-4 rounded-xl border border-stone-700 p-3 text-sm">{notice}</p>}
         {loadError&&<div role="alert" className="mb-4 text-red-300"><p>Não foi possível carregar a agenda.</p><button className="ui-secondary mt-2" onClick={()=>atualizarListas(user.token)}>Tentar novamente</button></div>}
@@ -247,7 +204,7 @@ export default function AdminPage() {
           <>
             <h2 className="text-2xl font-bold mb-4">Agendamentos Pendentes</h2>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="workspace-appointments">
               {!filterList(agendamentos).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento pendente.</p>}
               {filterList(agendamentos).map((a) => (
                 <CardAgendamento
@@ -267,7 +224,7 @@ export default function AdminPage() {
           <>
             <h2 className="text-2xl font-bold mb-4">Concluídos</h2>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="workspace-appointments">
               {!filterList(agendamentosConcluidos).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento concluído.</p>}
               {filterList(agendamentosConcluidos).map((a) => (
                 <CardAgendamento key={a.id} ag={a} concluido />
@@ -282,7 +239,7 @@ export default function AdminPage() {
           <>
             <h2 className="text-2xl font-bold mb-4">Cancelados</h2>
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="workspace-appointments">
               {!filterList(agendamentosCancelados).length&&!loadError&&<p className="text-stone-300">Nenhum atendimento cancelado.</p>}
               {filterList(agendamentosCancelados).map((a) => (
                 <CardAgendamento key={a.id} ag={a} cancelado />
@@ -356,6 +313,7 @@ export default function AdminPage() {
             </form>
           </>
         )}
+        {["crm","growth","club"].includes(abaAtiva)&&<section className="workspace-demo" aria-label="Recursos demonstrativos"><p className="workspace-demo-banner">DEMONSTRAÇÃO · Dados fictícios, sem alterações na agenda, clientes ou pagamentos reais.</p>{abaAtiva==="crm"&&<ClientDesk/>}{abaAtiva==="growth"&&<GrowthAssistant brandId="workspace-demo" onNavigate={p=>setAbaAtiva(p==="clients"?"crm":"pendentes")}/>} {abaAtiva==="club"&&<ClubDesk/>}</section>}
       </section>
     </main>
   );
@@ -366,9 +324,9 @@ export default function AdminPage() {
 ====================================================================== */
 function CardAgendamento({ ag, onConcluir, onCancelar, concluido, cancelado }) {
   return (
-    <div className="bg-[#1b1916] border border-stone-700 p-4 rounded-xl shadow-xl">
+    <div className="workspace-appointment">
 
-      <p className="text-lg font-bold">{ag.name}</p>
+      <div className="workspace-slot"><strong>{ag.time}</strong><small>{String(ag.date).slice(0,10).split("-").reverse().join("/")}</small></div><div className="workspace-client"><p className="text-lg font-bold">{ag.name}</p>
       <p className="text-gray-400 text-sm">{ag.service}</p>
 
       <div className="mt-2 text-gray-300">
@@ -376,8 +334,8 @@ function CardAgendamento({ ag, onConcluir, onCancelar, concluido, cancelado }) {
         <p>Horário: {ag.time}</p>
       </div>
 
-      {/* AÇÕES */}
-      <div className="flex justify-between items-center mt-4">
+      </div>{/* AÇÕES */}
+      <div className="workspace-card-actions">
 
         {/* WhatsApp */}
         <a

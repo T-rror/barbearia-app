@@ -4,7 +4,7 @@ import { CalendarDays, CheckCircle2, Clock3, Scissors } from "lucide-react";
 import ExperienceShell from "../ExperienceShell";
 const services=[["corte","Corte do Jaca"],["corte-americano","Corte Americano"],["corte-simples","Corte Simples"],["modelado","Corte Modelado"],["tesoura","Tesoura"],["barba","Barba Simples"],["barba-modelada","Barba Modelada"],["sobrancelha","Sobrancelha"],["pretinho","Pretinho"],["reflexo","Reflexo"],["nevou","Nevou"]];
 const displayDate=v=>v?.split("-").reverse().join("/");
-export default function Formulario({onSubmit,register,handleSubmit,errors,verificarHorariosDisponiveis,horariosDisponiveis,isSubmitting,state,notice,receipt,selection,today}){
+export default function Formulario({onSubmit,setValue,register,handleSubmit,errors,verificarHorariosDisponiveis,horariosDisponiveis,isSubmitting,state,notice,receipt,selection,today}){
  const name=services.find(s=>s[0]===(receipt?.service||selection.service))?.[1];
  if(receipt)return <ExperienceShell eyebrow="Reserva enviada" title="Agendamento realizado!" description="Seu horário foi registrado. Chegue 10 minutos antes.">
    <div role="status" className="space-y-4 rounded-2xl border border-stone-700 bg-[#10100f] p-5">
@@ -13,15 +13,16 @@ export default function Formulario({onSubmit,register,handleSubmit,errors,verifi
    </div><Link href="/meus-agendamentos" className="ui-primary mt-6">Meus agendamentos</Link><Link href="/" className="ui-secondary mt-3">Voltar ao início</Link>
  </ExperienceShell>;
  return <ExperienceShell eyebrow="Sua reserva" title="Agendar corte" description="Escolha o serviço, a data e um horário disponível. Revise antes de confirmar.">
-   <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+   <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6"><div className="booking-steps"><span data-active={!selection.service}>01 Serviço</span><span data-active={!!selection.service&&!selection.time}>02 Horário</span><span data-active={!!selection.time}>03 Revisão</span></div>
      <div className="space-y-2"><label htmlFor="service" className="flex items-center gap-2 text-sm font-semibold"><Scissors className="h-4 w-4 text-[#eab77a]" aria-hidden="true"/>Serviço</label>
-       <select id="service" className="ui-field" {...register("service",{required:"O serviço é obrigatório"})} aria-invalid={!!errors.service}><option value="">Selecione o serviço</option>{services.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>{errors.service&&<p className="text-sm text-red-300">{errors.service.message}</p>}
+       <select id="service" className="ui-field" {...register("service",{required:"O serviço é obrigatório"})} aria-invalid={!!errors.service}><option value="">Selecione o serviço</option>{services.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select><div className="booking-services" aria-label="Escolha rápida de serviço">{services.slice(0,6).map(([id,label])=><button type="button" key={id} aria-pressed={selection.service===id} onClick={()=>setValue("service",id,{shouldValidate:true})}><Scissors size={18} aria-hidden="true"/>{label}</button>)}</div>{errors.service&&<p className="text-sm text-red-300">{errors.service.message}</p>}
      </div>
      <div className="space-y-2"><label htmlFor="date" className="flex items-center gap-2 text-sm font-semibold"><CalendarDays className="h-4 w-4 text-[#eab77a]" aria-hidden="true"/>Data</label>
        <input id="date" type="date" min={today} className="ui-field" {...register("date",{required:"A data é obrigatória",validate:v=>v>=today||"Escolha uma data a partir de hoje"})} onChange={e=>{register("date").onChange(e);verificarHorariosDisponiveis(e.target.value);}} aria-invalid={!!errors.date}/>{errors.date&&<p className="text-sm text-red-300">{errors.date.message}</p>}
      </div>
      <div className="space-y-2"><label htmlFor="time" className="flex items-center gap-2 text-sm font-semibold"><Clock3 className="h-4 w-4 text-[#eab77a]" aria-hidden="true"/>Horário</label>
        <select id="time" className="ui-field" {...register("time",{required:"A hora é obrigatória"})} disabled={state!=="ready"||!horariosDisponiveis.length} aria-invalid={!!errors.time}><option value="">Horários disponíveis</option>{horariosDisponiveis.map(h=><option key={h} value={h}>{h}</option>)}</select>
+       {state==="ready"&&horariosDisponiveis.length>0&&<div className="booking-slots" aria-label="Horários disponíveis para seleção rápida">{horariosDisponiveis.map(h=><button key={h} type="button" aria-pressed={selection.time===h} onClick={()=>setValue("time",h,{shouldValidate:true})}>{h}</button>)}</div>}
        {state==="loading"&&<p role="status" className="text-sm text-stone-300">Consultando horários…</p>}
        {state==="error"&&<div role="alert" className="space-y-2 text-sm text-red-300"><p>Não foi possível consultar os horários.</p><button type="button" className="ui-secondary text-sm" onClick={()=>verificarHorariosDisponiveis(selection.date)}>Tentar novamente</button></div>}
        {state==="ready"&&!horariosDisponiveis.length&&<p role="status" className="text-sm text-stone-300">Nenhum horário disponível. Escolha outra data.</p>}
