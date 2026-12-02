@@ -7,8 +7,10 @@ async function user(request){const id=randomUUID();const email=id+"@example.test
 async function login(page,email){await page.goto("/signin");await page.getByLabel("E-mail",{exact:true}).fill(email);await page.getByLabel("Senha",{exact:true}).fill(password);await page.getByRole("button",{name:"Entrar",exact:true}).click();}
 async function auth(page){return {Authorization:"Bearer "+await page.evaluate(()=>localStorage.getItem("token"))};}
 test("real booking: signup, signin, reserve, persist, ownership, reschedule, cancel",async({page,request},info)=>{
- const email=await user(request),date=futureDate(info.project.name.includes("mobile")?31:30);
- await login(page,email);await expect(page).toHaveURL(/\/agendamento$/);
+ const email=randomUUID()+"@example.test",date=futureDate(info.project.name.includes("mobile")?31:30);
+ await page.goto("/signup");
+ for(const [label,value] of [["Nome","Cliente teste"],["Telefone","21999999999"],["E-mail",email],["Senha",password],["Confirmar senha",password]])await page.getByLabel(label,{exact:true}).fill(value);
+ await page.getByRole("button",{name:"Criar Conta",exact:true}).click();await expect(page).toHaveURL(/\/agendamento$/);
  await page.getByLabel("Data",{exact:true}).fill(date);
  await expect(page.getByLabel("Horário").locator('option[value="09:00"]')).toHaveCount(1);
  await page.getByLabel("Horário").selectOption("09:00");
@@ -42,4 +44,15 @@ test("real booking: admin creates and completes an appointment",async({page,requ
  await card.getByRole("button",{name:"Concluir agendamento"}).click();await page.getByRole("button",{name:"Confirmar alteração"}).click();
  await page.getByRole("button",{name:"Concluídos",exact:true}).click();await expect(page.getByText(name,{exact:true})).toBeVisible();
  const res=await request.get(API+"/appointment",{headers:await auth(page)});expect(res.status()).toBe(200);expect((await res.json()).concluidos.some(a=>a.name===name)).toBe(true);
+});
+
+test("real booking: correct CORS origin and authentication requirements",async({request,baseURL})=>{
+ const origin=new URL(baseURL).origin;
+ const preflight=await request.fetch(API+"/auth/signin",{method:"OPTIONS",headers:{Origin:origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"}});
+ expect(preflight.status()).toBe(204);
+ expect(preflight.headers()["access-control-allow-origin"]).toBe(origin);
+ expect((await request.get(API+"/appointment/mine")).status()).toBe(401);
+ expect((await request.get(API+"/appointment",{headers:{Authorization:"Bearer invalid"}})).status()).toBe(401);
+ const denied=await request.fetch(API+"/auth/signin",{method:"OPTIONS",headers:{Origin:"https://untrusted.example","Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"}});
+ expect(denied.headers()["access-control-allow-origin"]).toBeUndefined();
 });

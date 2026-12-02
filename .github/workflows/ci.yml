@@ -30,6 +30,10 @@ jobs:
       - name: Browser UI tests
         working-directory: e2e
         run: npm test
+      - name: Visual matrix (3 themes, 4 widths, 10 states)
+        if: always()
+        working-directory: e2e
+        run: npx playwright test --config=visual.config.cjs
       - name: Upload Playwright evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -38,4 +42,6 @@ jobs:
           path: |
             e2e/playwright-report/
             e2e/test-results/
+            e2e/visual-results/
+            e2e/visual-report/
           retention-days: 14

@@ -52,3 +52,15 @@ test('demo does not overflow the viewport',async({page})=>{
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   }
 });
+
+test("client profile, benefits, repeat service and tenant isolation",async({page})=>{
+ await page.goto("/demo");const app=page.getByRole("region",{name:"Aplicativo demonstrativo Urban Barber"});
+ await app.getByRole("button",{name:"Perfil",exact:true}).click();await expect(app.getByRole("heading",{name:"Meu perfil"})).toBeVisible();
+ await app.getByRole("button",{name:"Meus benefícios"}).click();await expect(app.getByText("7 de 10 pontos")).toBeVisible();
+ await app.getByRole("button",{name:"Voltar ao início"}).click();await app.getByRole("button",{name:"Repetir último corte"}).click();
+ await expect(app.getByRole("button",{name:/Corte clássico/})).toHaveAttribute("aria-pressed","true");
+ await app.getByRole("button",{name:"Continuar",exact:true}).click();await app.getByRole("button",{name:"Continuar",exact:true}).click();await app.getByRole("button",{name:"Simular confirmação"}).click();
+ await page.getByRole("button",{name:"Studio 21",exact:true}).click();const other=page.getByRole("region",{name:"Aplicativo demonstrativo Studio 21"});
+ await other.getByRole("button",{name:"Reservas",exact:true}).click();await expect(other.getByText("Nenhuma reserva simulada")).toBeVisible();
+ await other.getByRole("button",{name:"Novo agendamento"}).click();await expect(other.getByRole("heading",{name:"Seu profissional"})).toHaveCount(0);
+});
