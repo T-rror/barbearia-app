@@ -7,7 +7,7 @@ test("assistant calculates and explains demo goals, supports dismissal and navig
  await expect(assistant).toBeVisible();
  await expect(assistant.getByText("70% realizado")).toBeVisible();
  await assistant.getByRole("slider",{name:"Vagas por dia"}).fill("4");
- await expect(assistant.getByRole("status")).toContainText("excede a capacidade");
+ await expect(assistant.getByText(/A meta excede a capacidade informada/)).toContainText("excede a capacidade");
  await assistant.getByLabel("Escolha uma pergunta").selectOption("capacity");
  await expect(assistant.getByText(/capacidade informada não cobre/)).toBeVisible();
  await assistant.getByRole("button",{name:"Dispensar"}).first().click();
