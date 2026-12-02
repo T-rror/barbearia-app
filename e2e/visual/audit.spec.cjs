@@ -30,5 +30,5 @@ for(const width of [390,1440])test("baseline accessibility and performance "+wid
  }finally{await fs.writeFile(info.outputPath("audit.json"),JSON.stringify(report,null,2));for(const row of report)console.log("AUDIT "+width+" "+JSON.stringify(row));}
  // Guard the already-audited states; not a claim of WCAG conformance.
  expect(report.flatMap(row=>row.violations.map(v=>({state:row.name,id:v.id,targets:v.targets}))),"axe regressions").toEqual([]);
- expect(report.find(row=>row.name==="legacy-home").performance.transferBytes,"home resource budget (bytes)").toBeLessThan(1500000);
+ expect(report.find(row=>row.name==="legacy-home").performance.transferBytes,"home resource budget (bytes)").toBeLessThan(750000);
 });

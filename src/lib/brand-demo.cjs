@@ -17,4 +17,7 @@ function readDraft(raw,base){
   return {...base,name:v.name.trim(),tag:v.tag,accent:v.accent,on:foreground(v.accent),photo:v.photo,font:v.font,layout:v.layout};
  }catch{return null;}
 }
-module.exports={contrast,foreground,readDraft};
+// Brand colors are decorative unless their contrast is adequate for the role.
+function safeInk(accent,surface,text){return contrast(accent,surface)>=4.5?accent:text;}
+function safeButton(accent,on){return contrast(accent,on)>=4.5?on:foreground(accent);}
+module.exports={contrast,foreground,readDraft,safeInk,safeButton};
