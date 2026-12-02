@@ -14,7 +14,7 @@ export default function Setup(){
  useEffect(()=>{setOrigin(window.location.origin);if(!localStorage.getItem("token")){router.replace("/comece");return;}load();},[]);
  async function action(fn){if(busy)return;setBusy(true);setError("");setNotice("");try{await fn();await load();}catch(e){if(e.response?.status===401){localStorage.removeItem("token");router.replace("/comece");return;}setError(e.response?.status===409?"Este endereço já está em uso. Escolha outro.":e.response?.status===400?"Confira o nome e o endereço do link (letras minúsculas, números e hífens).":e.response?.status===404?"O servidor ainda não disponibiliza esta operação.":!e.response?"Não foi possível conectar ao servidor.":"Não foi possível salvar. Tente novamente.");}finally{setBusy(false);}}
  const normalize=v=>v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
- return <ExperienceShell eyebrow="Meu espaço" title="Configure sua barbearia" description="Crie um endereço público para seu negócio. A agenda será habilitada após a configuração e validação dos horários.">
+ return <ExperienceShell variant="professional" eyebrow="Meu espaço" title="Configure sua barbearia" description="Crie um endereço público para seu negócio. A agenda será habilitada após a configuração e validação dos horários.">
   {state==="loading"&&<p role="status">Carregando espaços…</p>}
   {error&&<p role="alert" className="mb-4 text-red-300">{error}</p>}
   {notice&&<p role="status" className="mb-4 text-green-200">{notice}</p>}

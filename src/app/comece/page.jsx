@@ -21,7 +21,7 @@ export default function Start(){
   }catch(e){localStorage.removeItem("token");setError(accountCreated?"Sua conta foi criada, mas não foi possível entrar. Use Já tenho conta para continuar.":e.response?.status===409?"Já existe uma conta com esse e-mail. Entre com sua conta.":e.response?.status===400?"Confira o nome, telefone com DDD, e-mail e senha.":e.response?.status===401?"E-mail ou senha incorretos.":!e.response?"Não foi possível conectar ao servidor. Tente novamente.":"O servidor não conseguiu concluir o cadastro. Tente novamente.");if(accountCreated)setMode("signin");}
   finally{setBusy(false);}
  }
- return <ExperienceShell eyebrow="Portal do barbeiro" title="Seu negócio. Sua agenda." description="Crie sua conta e personalize o endereço da sua barbearia.">
+ return <ExperienceShell variant="professional" eyebrow="Portal do barbeiro" title="Seu negócio. Sua agenda." description="Crie sua conta e personalize o endereço da sua barbearia.">
   <div className="mb-5 flex flex-wrap gap-2"><button type="button" aria-pressed={mode==="signup"} className={mode==="signup"?"ui-primary":"ui-secondary"} onClick={()=>{setMode("signup");setError("");}}>Criar conta</button><button type="button" aria-pressed={mode==="signin"} className={mode==="signin"?"ui-primary":"ui-secondary"} onClick={()=>{setMode("signin");setError("");}}>Já tenho conta</button></div>
   <form className="space-y-4" onSubmit={submit}>
    {mode==="signup"&&<>{field("name","Nome","text","name")}{field("phone","Telefone","tel","tel-national")}</>}

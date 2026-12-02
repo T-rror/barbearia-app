@@ -27,7 +27,7 @@ export default function CatalogAdmin(){
    catch(e){if(e.response?.status===401){localStorage.removeItem("token");router.replace("/signin");return;}setError("Não foi possível salvar. Verifique os dados e tente novamente.");}
    finally{setBusy(false);}
  }
- return <ExperienceShell eyebrow="Administração" title="Gerenciar catálogo" description="Cadastre os serviços, valores e profissionais reais da barbearia.">
+ return <ExperienceShell variant="professional" eyebrow="Administração" title="Gerenciar catálogo" description="Cadastre os serviços, valores e profissionais reais da barbearia.">
   <Link href="/admin" className="ui-secondary mb-5">Voltar à agenda</Link>
   {state==="loading"&&<p role="status">Carregando catálogo…</p>}
   {error&&<p role="alert" className="my-3 text-red-300">{error}</p>}

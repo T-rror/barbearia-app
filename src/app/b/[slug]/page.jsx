@@ -12,7 +12,7 @@ export default function PublicBarbershop(){
    .then(async r=>{if(r.status===404){setState("notfound");return;}if(!r.ok)throw Error("Unavailable");const d=await r.json();setItem(d);setState("ready");})
    .catch(e=>{if(e.name!=="AbortError")setState("error");});return()=>c.abort();
  },[slug]);
- return <ExperienceShell eyebrow="Perfil público" title={item?.name||"Barbearia"} description={state==="ready"?"Conheça o espaço profissional.":"Página da barbearia"}>
+ return <ExperienceShell eyebrow="Perfil público" brandName={item?.name||"Barbearia"} title={item?.name||"Barbearia"} description={state==="ready"?"Conheça o espaço profissional.":"Página da barbearia"}>
   {state==="loading"&&<p role="status">Carregando perfil…</p>}
   {state==="notfound"&&<p>Este perfil não está disponível.</p>}
   {state==="error"&&<p role="alert">Não foi possível carregar o perfil. Tente novamente mais tarde.</p>}
