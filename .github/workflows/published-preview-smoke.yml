@@ -1,0 +1,30 @@
+name: Published preview smoke
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published:
+    runs-on: ubuntu-24.04
+    env:
+      TEST_VERCEL_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --prefix e2e --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: npx playwright test --config=published.config.cjs
+        working-directory: e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: published-preview-report
+          path: e2e/published-report/
+          retention-days: 14

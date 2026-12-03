@@ -1,11 +1,7 @@
 const {test,expect}=require("@playwright/test");
 const {AxeBuilder}=require("@axe-core/playwright");
 const fs=require("node:fs/promises");
-async function mode(page,name){
- const toggle=page.getByRole("button",{name:"Alternar navegação"});
- if(await toggle.isVisible()&&(await toggle.getAttribute("aria-expanded"))!=="true")await toggle.click();
- await page.getByRole("navigation",{name:"Experiências"}).getByRole("button",{name,exact:true}).click();
-}
+const {themes,customerJourney}=require('../fixtures/saas-visual.cjs');
 for(const width of [390,1440])test("baseline accessibility and performance "+width,async({page},info)=>{
  await page.setViewportSize({width,height:900});
  const report=[];
@@ -20,15 +16,10 @@ for(const width of [390,1440])test("baseline accessibility and performance "+wid
   report.push({name,performance,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,targets:v.nodes.map(n=>n.target)}))});
  }
  try{
-  await page.goto("/");await expect(page.getByRole("heading",{level:1})).toBeVisible();await page.getByRole("img",{name:"Ambiente da Barbearia da Neguinha"}).evaluate(img=>img.decode());await capture("legacy-home");
-  await page.goto("/demo");
-  for(const brand of ["Urban Barber","Classic Club","Studio 21"]){await page.getByRole("button",{name:brand,exact:true}).click();await expect(page.getByRole("region",{name:"Aplicativo demonstrativo "+brand})).toBeVisible();await capture(brand);}
-  await mode(page,"Editor visual");await capture("editor");
-  await mode(page,"Painel SaaS");await expect(page.getByRole("region",{name:"Assistente de crescimento"})).toBeVisible();await capture("dashboard");
-  await page.getByRole("button",{name:"Clientes",exact:true}).click();await capture("crm");
-  await page.getByRole("button",{name:"Crescimento",exact:true}).click();await capture("club");
+  await page.goto("/");await expect(page.getByRole("heading",{level:1})).toBeVisible();await capture("platform-home");
+  for(const theme of themes){await page.evaluate(()=>{localStorage.clear();sessionStorage.clear();});await page.unroute('http://localhost:3001/**');await customerJourney(page,theme,async name=>capture(theme+'-'+name));}
  }finally{await fs.writeFile(info.outputPath("audit.json"),JSON.stringify(report,null,2));for(const row of report)console.log("AUDIT "+width+" "+JSON.stringify(row));}
  // Guard the already-audited states; not a claim of WCAG conformance.
  expect(report.flatMap(row=>row.violations.map(v=>({state:row.name,id:v.id,targets:v.targets}))),"axe regressions").toEqual([]);
- expect(report.find(row=>row.name==="legacy-home").performance.transferBytes,"home resource budget (bytes)").toBeLessThan(750000);
+ expect(report.find(row=>row.name==="platform-home").performance.transferBytes,"home resource budget (bytes)").toBeLessThan(750000);
 });

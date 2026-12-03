@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Barbearia da Neguinha",
-  description: "Seu estilo Revela sua Atitude",
+  title: "Studio | Gestão para barbearias",
+  description: "Gestão e agendamento para barbearias",
 };
 
 export default function RootLayout({ children }) {

@@ -3,10 +3,12 @@ import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import api from "../../../lib/api";
+import { legacyBookingEnabled } from "../../../lib/booking-policy";
 import ExperienceShell from "../../components/ExperienceShell";
 import { isLocalMode } from "../../../lib/local-mode";
 
-export default function CatalogAdmin(){
+export default function CatalogAdmin(){return legacyBookingEnabled?<LegacyAdminCatalog/>:<main className="p-6"><h1>Catálogo legado indisponível</h1><p>Gerencie o catálogo pelo portal do estabelecimento.</p><a className="ui-primary" href="/painel/configuracao">Abrir meu espaço</a></main>;}
+function LegacyAdminCatalog(){
  const router=useRouter();
  const [role,setRole]=useState(""),[services,setServices]=useState([]),[professionals,setProfessionals]=useState([]),[state,setState]=useState("loading"),[notice,setNotice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [service,setService]=useState({name:"",price:"",duration:""}),[professional,setProfessional]=useState("");

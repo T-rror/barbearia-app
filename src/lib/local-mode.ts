@@ -133,7 +133,7 @@ async function handle(config) {
     if (!matches) errorResponse(config, 401, "E-mail ou senha incorretos.");
     return { accessToken: makeToken(account), role: account.role };
   }
-  if (parts[0] === "auth" && parts[1] === "me" && method === "GET") return publicUser(requireUser());
+  if (parts[0] === "auth" && parts[1] === "me" && method === "GET") {const user=requireUser();return {...publicUser(user),memberships:state.workspaces.filter(w=>w.ownerId===user.id&&w.status!=="SUSPENDED").map(w=>({role:"OWNER",workspace:{id:w.id,name:w.name,slug:w.slug}}))};}
   if (parts[0] === "auth" && parts[1] === "check-email" && method === "POST") return { exists: state.users.some(item => item.email === String(body.email || "").toLowerCase()) };
 
   if (parts[0] === "workspaces" && parts.length === 2 && parts[1] === "mine" && method === "GET") {
@@ -145,7 +145,7 @@ async function handle(config) {
     const slug = String(body.slug || "").toLowerCase();
     if (!String(body.name || "").trim() || !isTenantSlug(slug)) errorResponse(config, 400, "Confira o nome e o endereço.");
     if (getDemoProfile(slug) || !ensureSlugFree(state, slug)) errorResponse(config, 409, "Este endereço já está em uso.");
-    const item = { id: uid(), name: String(body.name).trim(), slug, timezone: "America/Sao_Paulo", status: "DRAFT", ownerId: current.id, type: "Equipe", brand: { ...workspace.brand, name: String(body.name).trim() }, services: defaultServices(), professionals: defaultProfessionals(), createdAt: new Date().toISOString() };
+    const item = { id: uid(), name: String(body.name).trim(), slug, timezone: "America/Sao_Paulo", status: "DRAFT", ownerId: current.id, type: "Equipe", brand: { id:"urban", name: String(body.name).trim(), tag:"Seu momento de cuidado começa aqui.", accent:"#F3A45B", photo:"", logo:"", font:"sans-serif", layout:"compact" }, services: defaultServices(), professionals: defaultProfessionals(), createdAt: new Date().toISOString() };
     state.workspaces.push(item); saveState(state); setActiveWorkspace(slug); return item;
   }
   if (parts[0] === "workspaces" && parts.length === 3 && parts[2] === "publish" && method === "PATCH") {
