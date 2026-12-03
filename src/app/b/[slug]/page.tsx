@@ -7,7 +7,11 @@ import {isLocalMode,setActiveWorkspace} from "../../../lib/local-mode";
 import {workspaceBrand} from "../../../lib/workspace-brand";
 import TenantCustomerView from "../../components/TenantCustomerView";
 export default function PublicBarbershop(){
- const {slug}=useParams(),router=useRouter();
+ const {slug}=useParams();
+ return <BarbershopProfile key={String(slug)} slug={String(slug)}/>;
+}
+function BarbershopProfile({slug}:{slug:string}){
+ const router=useRouter();
  const [item,setItem]=useState<any>(null),[state,setState]=useState("loading"),[attempt,setAttempt]=useState(0),[hostTenant,setHostTenant]=useState(true);
  useEffect(()=>{const root=process.env.NEXT_PUBLIC_ROOT_DOMAIN||"localhost";setHostTenant(window.location.hostname===String(slug)+"."+root);},[slug]);
  useEffect(()=>{let active=true;setState("loading");setItem(null);api.get("/public/barbershops/"+encodeURIComponent(String(slug))).then(({data})=>{if(active){setItem(data);setState("ready");}}).catch(e=>{if(active)setState(e.response?.status===404?"notfound":"error");});return()=>{active=false;};},[slug,attempt]);
