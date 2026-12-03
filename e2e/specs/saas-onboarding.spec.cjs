@@ -27,5 +27,5 @@ test('barber creates a normal account, private workspace and shares public profi
  await expect(page.getByRole('link',{name:'Ver perfil público',exact:true})).toHaveAttribute('href','/b/'+slug);
  await page.getByRole('link',{name:'Ver perfil público',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Barbearia Teste',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);await expect(page.getByRole('heading',{name:'Serviços em preparação'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);await expect(page.getByText('Serviços em preparação.',{exact:true})).toBeVisible();
 });
