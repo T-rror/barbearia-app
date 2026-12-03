@@ -33,11 +33,11 @@ test('published customer: signup, profile, booking, conflict, isolation, resched
  await page.reload();await expect(page.getByText(/09:40/)).toBeVisible();await page.getByRole('button',{name:'Cancelar reserva'}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page.getByText('Cancelado',{exact:true})).toBeVisible();
  expect((await (await request.get(API+'/appointment/mine',{headers:auth})).json()).find(a=>a.id===item.id).status).toBe('CANCELADO');
  await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/signin$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
- await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill('wrong-password');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page.getByRole('alert')).toContainText('incorretos');
+ await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill('wrong-password');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page.getByRole('main').getByRole('alert')).toContainText('incorretos');
  await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/\/agendamento$/);
  }finally{if(auth){const r=await request.get(API+'/appointment/mine',{headers:auth});if(r.ok())for(const item of await r.json())if(item.status==='PENDENTE'&&String(item.date).startsWith(date))await request.patch(API+'/appointment/mine/'+item.id+'/cancel',{headers:auth,data:{}});}}
 });
-test('published professional: correct entry, login, owner isolation, local brand draft and honest gates',async({page,request})=>{
+test('published professional: correct entry, login, owner isolation, persistent brand, scoped catalog and honest booking gate',async({page,request})=>{
  await guard(page);const suffix=randomUUID().slice(0,12),email='qa-owner-'+suffix+'@example.test',slug='test-'+suffix;
  await page.goto('/');await page.getByRole('tab',{name:'Sou profissional'}).click();await page.getByRole('link',{name:'Entrar no painel'}).click();await expect(page.getByRole('button',{name:'Entrar no portal'})).toBeVisible();
  await page.getByRole('button',{name:'Criar conta',exact:true}).click();
@@ -45,9 +45,18 @@ test('published professional: correct entry, login, owner isolation, local brand
  await page.getByRole('button',{name:'Criar conta profissional'}).click();await expect(page).toHaveURL(/\/painel\/configuracao$/);
  await page.getByLabel('Nome da barbearia').fill('Barber QA '+suffix);await page.getByLabel('Endereço do link').fill(slug);await page.getByRole('button',{name:'Criar espaço'}).click();await expect(page.getByText('RASCUNHO',{exact:true})).toBeVisible();
  const auth=await headers(page);expect((await request.get(API+'/catalog/admin/services',{headers:auth})).status()).toBe(403);expect((await request.get(API+'/appointment',{headers:auth})).status()).toBe(403);
- await expect(page.getByText('Catálogo e equipe por estabelecimento ainda não estão disponíveis.')).toBeVisible();await expect(page.getByText('Agenda do estabelecimento em preparação.')).toBeVisible();
- await page.getByLabel('Slogan',{exact:true}).fill('Slogan QA');await page.getByRole('button',{name:'Salvar prévia local'}).click();await expect(page.getByText('Prévia salva neste navegador.')).toBeVisible();
- await page.getByRole('button',{name:'Publicar perfil'}).click();await page.getByRole('link',{name:'Ver perfil público'}).click();await expect(page.getByRole('heading',{name:'Barber QA '+suffix,exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);
+ await expect(page.getByRole('region',{name:'Catálogo do estabelecimento'})).toBeVisible();await expect(page.getByText('Agenda do estabelecimento em preparação.')).toBeVisible();
+ await page.getByLabel('Slogan',{exact:true}).fill('Slogan QA');await page.getByRole('button',{name:'Salvar identidade'}).click();await expect(page.getByText('Identidade salva no seu espaço.')).toBeVisible();
+ const service='Corte QA '+suffix,professional='Profissional QA '+suffix;
+ await page.getByLabel('Nome do serviço',{exact:true}).fill(service);await page.getByLabel('Preço (R$)').fill('50');await page.getByLabel('Duração (minutos)').fill('40');await page.getByRole('button',{name:'Cadastrar serviço'}).click();await expect(page.getByRole('heading',{name:service})).toBeVisible();
+ await page.getByLabel('Nome do profissional').fill(professional);await page.getByRole('button',{name:'Cadastrar profissional'}).click();await expect(page.getByRole('heading',{name:professional})).toBeVisible();
+ const list=await (await request.get(API+'/workspaces/mine',{headers:auth})).json();const workspace=list.find(w=>w.slug===slug);expect(workspace.brand.tag).toBe('Slogan QA');
+ const scoped=await (await request.get(API+'/workspaces/'+workspace.id+'/catalog',{headers:auth})).json();expect(scoped.services.some(s=>s.name===service)).toBe(true);
+ const otherEmail='qa-other-'+suffix+'@example.test';expect((await request.post(API+'/auth/signup',{data:{name:'Outro QA',email:otherEmail,phone:'21999999999',password}})).status()).toBe(201);const otherLogin=await request.post(API+'/auth/signin',{data:{email:otherEmail,password}});const other={Authorization:'Bearer '+(await otherLogin.json()).accessToken};
+ expect((await request.get(API+'/workspaces/'+workspace.id+'/catalog',{headers:other})).status()).toBe(404);expect((await request.patch(API+'/workspaces/'+workspace.id+'/catalog/services/'+scoped.services[0].id,{headers:other,data:{active:false}})).status()).toBe(404);
+ expect((await request.patch(API+'/workspaces/'+workspace.id+'/brand',{headers:other,data:workspace.brand})).status()).toBe(404);
+ expect((await (await request.get(API+'/catalog/services')).json()).some(s=>s.name===service)).toBe(false);
+ await page.getByRole('button',{name:'Publicar perfil'}).click();await page.getByRole('link',{name:'Ver perfil público'}).click();await expect(page.getByRole('heading',{name:'Barber QA '+suffix,exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);await expect(page.getByText('Slogan QA',{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:service})).toBeVisible();await expect(page.getByText(professional,{exact:true})).toBeVisible();
  await page.goto('/painel/configuracao');await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/comece$/);
  await page.getByRole('button',{name:'Já tenho conta'}).click();await page.getByLabel('E-mail').fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar no portal'}).click();await expect(page.getByRole('heading',{name:'Barber QA '+suffix,exact:true})).toBeVisible();
 });
