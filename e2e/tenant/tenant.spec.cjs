@@ -20,6 +20,10 @@ test('tenant host rewrites without redirect and blocks crossing',async({page,req
 
 test('direct fixture booking never uses the legacy agenda',async({page})=>{
  await page.goto(base+'/agendamento?workspace=luiz');
- await expect(page.getByText('Não foi possível consultar os horários.')).toBeVisible();
- await expect(page.getByRole('button',{name:'Simular reserva'})).toBeDisabled();
+ await expect(page.getByRole('heading',{name:'Agendamentos indisponíveis'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Simular reserva'})).toHaveCount(0);
+ await expect(page.locator('form')).toHaveCount(0);
+ await page.goto(base+'/agendamento?workspace=inexistente');
+ await expect(page.getByRole('heading',{name:'Agendamentos indisponíveis'})).toBeVisible();
+ await expect(page.locator('form')).toHaveCount(0);
 });

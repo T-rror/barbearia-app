@@ -26,6 +26,15 @@ test('real API: create account, workspace, duplicate slug, publish, isolation an
  const pub=await request.get(API+'/public/barbershops/'+slug);
  expect(pub.status()).toBe(200);
  expect(await pub.json()).toEqual({name:'Barbearia '+suffix,slug,timezone:'America/Sao_Paulo',bookingEnabled:false});
+ const results=await request.get(API+'/public/barbershops',{params:{q:slug}});
+ expect(results.status()).toBe(200);expect(await results.json()).toEqual([{name:'Barbearia '+suffix,slug,bookingEnabled:false}]);
+ await page.goto('/catalogo');await page.getByLabel('Nome ou endereço da barbearia').fill(slug);
+ await page.getByRole('button',{name:'Pesquisar',exact:true}).click();
+ const profileLink=page.getByRole('link',{name:'Ver perfil de Barbearia '+suffix,exact:true});
+ await expect(profileLink).toBeVisible();await expect(page.getByRole('link',{name:'Consultar horários'})).toHaveCount(0);
+ await profileLink.click();await expect(page.getByRole('heading',{name:'Barbearia '+suffix,exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);
+ await page.goto('/painel/configuracao');
  const token=await page.evaluate(()=>localStorage.getItem('token'));
  const headers={Authorization:'Bearer '+token};
  const me=await request.get(API+'/auth/me',{headers});expect((await me.json()).role).toBe('CLIENTE');

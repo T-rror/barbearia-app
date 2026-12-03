@@ -19,11 +19,11 @@ const tabs = [
 const journeys = {
   cliente: {
     title: "Seu próximo atendimento começa aqui.",
-    description: "Escolha um serviço, encontre um horário e acompanhe suas reservas em um só lugar.",
+    description: legacyBookingEnabled ? "Escolha um serviço, encontre um horário e acompanhe suas reservas em um só lugar." : "Encontre uma barbearia, veja os serviços publicados e acesse sua conta.",
     actions: [
-      { icon: Store, title: "Conhecer a barbearia", text: "Veja os serviços, profissionais e informações do espaço.", href: isLocalMode ? "/b/barbearia-da-neguinha" : "/catalogo", label: isLocalMode ? "Abrir perfil" : "Ver catálogo" },
+      { icon: Store, title: legacyBookingEnabled ? "Conhecer a barbearia" : "Pesquisar barbearias", text: "Veja os serviços, profissionais e informações do espaço.", href: isLocalMode ? "/b/barbearia-da-neguinha" : "/catalogo", label: isLocalMode ? "Abrir perfil" : legacyBookingEnabled ? "Ver catálogo" : "Pesquisar barbearias" },
       { icon: CalendarDays, title: "Fazer uma reserva", text: "Escolha o serviço e o horário que funcionam para você.", href: "/agendamento", label: "Agendar horário", primary: true },
-      { icon: Clock3, title: "Minhas reservas", text: "Consulte seu histórico, remarque ou cancele um atendimento.", href: "/meus-agendamentos", label: "Ver minha conta" },
+      { icon: Clock3, title: legacyBookingEnabled ? "Minhas reservas" : "Minha conta", text: legacyBookingEnabled ? "Consulte seu histórico, remarque ou cancele um atendimento." : "Consulte os dados da sua conta.", href: "/meus-agendamentos", label: "Ver minha conta" },
     ],
   },
   profissional: {
