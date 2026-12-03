@@ -4,6 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import ExperienceShell from "../../components/ExperienceShell";
 import WorkspaceBrandEditor from "../../components/WorkspaceBrandEditor";
+import WorkspaceCatalog from "../../components/WorkspaceCatalog";
 import api from "../../../lib/api";
 import {isLocalMode,setActiveWorkspace} from "../../../lib/local-mode";
 
@@ -31,8 +32,9 @@ export default function Setup(){
    </form>}
    {items.map(w=><article key={w.id} className="space-y-4 rounded-2xl border border-stone-300 bg-white p-5 text-stone-900">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><span className="platform-eyebrow">{w.status==="PUBLISHED"?"PERFIL PUBLICADO":"RASCUNHO"}</span><h2 className="mt-2 text-2xl font-bold">{w.name}</h2></div><span className="rounded-full border border-stone-300 px-3 py-1 text-sm">{w.status==="PUBLISHED"?"Visível para clientes":"Em preparação"}</span></div>
-    <WorkspaceBrandEditor key={w.id+JSON.stringify(w.brand||{})} initial={w} workspaceId={w.id}/>
-    <div className="flex flex-wrap gap-2">{isLocalMode?<Link href="/admin/catalogo" className="ui-secondary">Gerenciar serviços e equipe</Link>:<p className="text-sm text-stone-600">Catálogo e equipe por estabelecimento ainda não estão disponíveis.</p>}{w.status==="DRAFT"&&<button className="ui-primary" disabled={busy} onClick={()=>action(()=>api.patch("/workspaces/"+w.id+"/publish"),"Perfil publicado.")}>Publicar perfil</button>}</div>
+    <WorkspaceBrandEditor key={w.id} initial={w} workspaceId={w.id} onSaved={brand=>setItems(prev=>prev.map(item=>item.id===w.id?{...item,name:brand.name,brand}:item))}/>
+    {!isLocalMode&&<WorkspaceCatalog workspaceId={w.id}/>}
+    <div className="flex flex-wrap gap-2">{isLocalMode?<Link href="/admin/catalogo" className="ui-secondary">Gerenciar serviços e equipe</Link>:null}{w.status==="DRAFT"&&<button className="ui-primary" disabled={busy} onClick={()=>action(()=>api.patch("/workspaces/"+w.id+"/publish"),"Perfil publicado.")}>Publicar perfil</button>}</div>
     {w.status==="PUBLISHED"&&<><label className="block text-sm font-semibold">Link do perfil<input className="ui-field mt-2" readOnly value={origin+"/b/"+w.slug} onFocus={e=>e.target.select()}/></label><div className="flex flex-wrap gap-2"><button className="ui-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(origin+"/b/"+w.slug);setNotice("Link copiado.");}catch{setNotice("Selecione o endereço para copiar.");}}}>Copiar link</button>{!isLocalMode&&<a className="ui-secondary" href={"https://wa.me/?text="+encodeURIComponent(origin+"/b/"+w.slug)} target="_blank" rel="noopener noreferrer">Compartilhar</a>}<Link className="ui-primary" href={"/b/"+w.slug}>Ver perfil público</Link></div><p className="text-sm text-stone-600">{isLocalMode?"Perfil e reservas simulados neste navegador.":"O perfil está publicado. Reservas por estabelecimento ainda não estão habilitadas."}</p></>}
    </article>)}
    <div className="flex flex-wrap gap-3">{isLocalMode?<Link className="ui-secondary" href="/admin">Abrir agenda e painel</Link>:<p className="text-sm">Agenda do estabelecimento em preparação.</p>}<button className="ui-secondary" onClick={()=>{localStorage.removeItem("token");sessionStorage.removeItem("bookingDraft");router.replace("/comece");}}>Sair</button></div>
