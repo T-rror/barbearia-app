@@ -59,7 +59,8 @@ export default function FormularioAgendamento(){
      const availability=check.data;
      if(typeof availability.exists!=="boolean") throw new Error("invalid check");
      if(availability.exists){await load(data.date);setNotice("Esse horário acabou de ficar indisponível. Escolha outro.");return;}
-     await api.post("/appointment",data);
+     const payload = isLocalMode ? data : {date:data.date,time:data.time,service:data.service};
+     await api.post("/appointment",payload);
      sessionStorage.removeItem('bookingDraft');setReceipt(data);
    }catch(error){if(error.response?.status===401){sessionStorage.setItem("bookingDraft",JSON.stringify(data));router.push("/signin");return;}if(error.response?.status===409){await load(data.date);setNotice("Esse horário acabou de ficar indisponível. Escolha outro.");return;}setNotice("Não foi possível concluir o agendamento. Confira sua conexão e tente novamente.");}
  }
