@@ -79,3 +79,21 @@ test('tenant catalog and brand: separate workspaces, scoped edits, public active
  expect((await request.patch(root+wa.id+'/catalog/services/'+item.id,{headers:a,data:{active:false}})).status()).toBe(200);
  expect((await (await request.get(API+'/public/barbershops/'+wa.slug)).json()).services??[]).toEqual([]);
 });
+
+test('owner switches two authorized spaces; third tenant stays isolated and public brand differs',async({page,request})=>{
+ const suffix=crypto.randomUUID().slice(0,8),password='fixture-password-123';
+ if(LIVE)await page.route('**/*',async route=>{const req=route.request();if(['POST','PATCH','PUT','DELETE'].includes(req.method())&&new URL(req.url()).origin!==API)return route.abort();return route.continue();});
+ async function account(label){const email=label+'-'+suffix+'@example.test';expect((await request.post(API+'/auth/signup',{data:{name:label,email,phone:'21999999999',password}})).status()).toBe(201);const login=await request.post(API+'/auth/signin',{data:{email,password}});expect(login.status()).toBe(201);return {Authorization:'Bearer '+(await login.json()).accessToken};}
+ const owner=await account('qa-owner'),other=await account('qa-other'),root=API+'/workspaces/';
+ async function space(headers,label,accent,layout,photo,font){const name=label+' '+suffix,slug='test-'+label.toLowerCase()+'-'+suffix;const r=await request.post(API+'/workspaces',{headers,data:{name,slug}});expect(r.status()).toBe(201);const w=await r.json();
+ const brand={id:'urban',name,tag:'Marca '+label,accent,layout,photo,font};expect((await request.patch(root+w.id+'/brand',{headers,data:brand})).status()).toBe(200);
+ expect((await request.post(root+w.id+'/catalog/services',{headers,data:{name:'Corte '+label,priceCents:5000,durationMinutes:40}})).status()).toBe(201);
+ expect((await request.patch(root+w.id+'/publish',{headers})).status()).toBe(200);return {...w,brand};}
+ const a=await space(owner,'Alfa','#ffffff','compact','/imagens/corte1.jpg','sans-serif'),b=await space(owner,'Beta','#000000','rounded','/imagens/corte2.jpg','Georgia, serif'),c=await space(other,'Gama','#234e39','editorial','/imagens/corte3.jpg','Georgia, serif');
+ await page.goto('/comece?modo=entrar');await page.getByLabel('E-mail').fill('qa-owner-'+suffix+'@example.test');await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar no portal'}).click();
+ const select=page.getByLabel('Estabelecimento ativo');await expect(select).toBeVisible();await expect(select.locator('option')).toHaveCount(2);
+ for(const w of [a,b,a]){await select.selectOption(w.id);await expect(page.getByRole('heading',{name:w.name,exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Corte '+w.name.split(' ')[0],exact:true})).toBeVisible();await expect(page.getByLabel('Slogan',{exact:true})).toHaveValue(w.brand.tag);}
+ expect((await request.get(root+c.id+'/catalog',{headers:owner})).status()).toBe(404);
+ for(const w of [a,b,c]){await page.goto('/b/'+w.slug);await expect(page.getByRole('heading',{name:w.name,exact:true})).toBeVisible();await expect(page.locator('main.tenant-public')).toHaveAttribute('data-layout',w.brand.layout);await expect(page.getByText(w.brand.tag,{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Corte '+w.name.split(' ')[0],exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
+ await page.goto('/painel/configuracao');await page.getByLabel('Estabelecimento ativo').selectOption(a.id);await page.getByRole('button',{name:'Adicionar estabelecimento'}).click();await page.getByLabel('Nome da barbearia').fill('Delta '+suffix);await page.getByLabel('Endereço do link').fill('test-delta-'+suffix);await page.getByRole('button',{name:'Criar espaço',exact:true}).click();await expect(page.getByRole('heading',{name:'Delta '+suffix,exact:true})).toBeVisible();await expect(page.getByLabel('Estabelecimento ativo').locator('option')).toHaveCount(3);
+});
