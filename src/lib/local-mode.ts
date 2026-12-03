@@ -175,7 +175,7 @@ async function handle(config) {
     const current = requireUser();
     const item = state.workspaces.find(w => w.id === parts[1] && w.ownerId === current.id);
     if (!item) errorResponse(config, 404, "Espaço não encontrado.");
-    item.brand = { ...item.brand, ...body, name: item.name };
+    item.name=String(body.name||item.name).trim(); item.brand = { ...item.brand, ...body, name: item.name };
     saveState(state); return item;
   }
 
@@ -268,7 +268,7 @@ export function saveLocalWorkspaceBrand(workspaceId, brand) {
   const state = read(); const current = tokenUser({ headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` } });
   const item = state.workspaces.find(w => w.id === workspaceId && w.ownerId === current?.id);
   if (!item) throw new Error("Crie um espaço antes de personalizar a marca.");
-  item.brand = { ...item.brand, ...brand, name: item.name }; saveState(state); return item;
+  item.name=String(brand.name||item.name).trim(); item.brand = { ...item.brand, ...brand, name: item.name }; saveState(state); return item;
 }
 
 export function getLocalModeInfo() {

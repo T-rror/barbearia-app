@@ -138,16 +138,34 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
  await expect(preview.getByAltText('Capa da barbearia')).toBeVisible();
  await page.getByLabel('Logotipo da barbearia').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:fixture});
  await expect(preview.getByAltText('Logotipo')).toBeVisible();
+ await page.getByLabel('Fotos da galeria').setInputFiles({name:'trabalho.png',mimeType:'image/png',buffer:fixture});
+ await expect(preview.getByAltText('Corte da barbearia 1')).toBeVisible();
+ await page.getByRole('button',{name:'Excluir foto 1'}).click();await expect(preview.getByAltText('Corte da barbearia 1')).toHaveCount(0);
+ await page.getByLabel('Fotos da galeria').setInputFiles({name:'trabalho.png',mimeType:'image/png',buffer:fixture});
+ await expect(preview.getByAltText('Corte da barbearia 1')).toBeVisible();
  await page.getByLabel('Slogan').fill('Identidade exclusiva');
  const cover=await preview.getByAltText('Capa da barbearia').getAttribute('src'),logo=await preview.getByAltText('Logotipo').getAttribute('src');
  await page.getByRole('button',{name:'Salvar identidade'}).click();await expect(page.getByText('Identidade salva no seu espaço.')).toBeVisible();
- await page.reload();await expect(preview.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(preview.getByAltText('Logotipo')).toHaveAttribute('src',logo);
+ await page.reload();await expect(preview.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(preview.getByAltText('Logotipo')).toHaveAttribute('src',logo);await expect(preview.getByAltText('Corte da barbearia 1')).toBeVisible();
  await expect(preview.getByText('Corte próprio',{exact:true})).toBeVisible();await expect(preview.getByText('Corte + barba',{exact:true})).toHaveCount(0);
  const theme=await preview.evaluate(el=>getComputedStyle(el).backgroundColor);
  await page.getByRole('button',{name:'Publicar perfil'}).click();await expect(page.getByRole('link',{name:'Ver perfil público'})).toBeVisible();
- const ctx=await browser.newContext();try{const client=await ctx.newPage();await client.goto(FRONT+'/b/'+slug);const pub=client.getByTestId('tenant-customer-view');await expect(pub.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(pub.getByAltText('Logotipo')).toHaveAttribute('src',logo);
+ const ctx=await browser.newContext();try{const client=await ctx.newPage();await client.goto(FRONT+'/b/'+slug);const pub=client.getByTestId('tenant-customer-view');await expect(pub.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(pub.getByAltText('Logotipo')).toHaveAttribute('src',logo);await expect(pub.getByAltText('Corte da barbearia 1')).toBeVisible();
  expect(await pub.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme);await expect(pub.getByText('Identidade exclusiva',{exact:true})).toBeVisible();await expect(pub.getByRole('heading',{name:'Corte próprio'})).toBeVisible();await expect(pub.getByText('Agendamentos ainda não habilitados neste estabelecimento.')).toBeVisible();await expect(pub.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);
  }finally{await ctx.close();}
+ const catalog=page.getByRole('region',{name:'Catálogo do estabelecimento'});
+ await catalog.getByRole('button',{name:'Editar Corte próprio'}).click();
+ await catalog.getByLabel('Nome do serviço').fill('Corte atualizado');
+ await catalog.getByRole('button',{name:'Salvar serviço'}).click();
+ await expect(preview.getByText('Corte atualizado',{exact:true})).toBeVisible();
+ await catalog.getByRole('button',{name:'Excluir Corte atualizado'}).click();
+ await catalog.getByRole('button',{name:'Confirmar exclusão'}).click();
+ await expect(catalog.getByText('Serviço excluído do catálogo.')).toBeVisible();
+ await expect(preview.getByText('Corte atualizado',{exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Excluir foto 1'}).click();
+ await page.getByRole('button',{name:'Salvar identidade'}).click();
+ await expect(page.getByText('Identidade salva no seu espaço.')).toBeVisible();
+ await page.reload();await expect(preview.getByAltText('Corte da barbearia 1')).toHaveCount(0);
  });
 
  test('isolated pilot: owner recognized, customer books and sees own reservation',async({page,request})=>{
