@@ -4,24 +4,24 @@ import api from "../../lib/api";
 import {isLocalMode,saveLocalWorkspaceBrand} from "../../lib/local-mode";
 import {themes,workspaceBrand,prepareImage} from "../../lib/workspace-brand";
 import TenantCustomerView from "./TenantCustomerView";
-export default function WorkspaceBrandEditor({initial=null,workspaceId=null,onSaved=null,catalog=null,bookingEnabled=false}){
+export default function WorkspaceBrandEditor({initial=null,workspaceId=null,onSaved=null,onDirty=null,catalog=null,bookingEnabled=false}){
  const [brand,setBrand]=useState(()=>workspaceBrand(initial?.name||"Minha barbearia",initial?.brand)),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[uploading,setUploading]=useState(false),[dirty,setDirty]=useState(false);
  const generation=useRef(0);
- const change=(k,v)=>{setBrand(p=>({...p,[k]:v}));setDirty(true);setNotice("");};
+ const change=(k,v)=>{setBrand(p=>({...p,[k]:v}));setDirty(true);onDirty?.(true);setNotice("");};
  async function upload(kind:"photo"|"logo",file?:File){if(!file)return;const current=++generation.current;setUploading(true);setNotice("");try{const image=await prepareImage(file,kind);if(current===generation.current)change(kind,image);}catch(e){if(current===generation.current)setNotice(e instanceof Error?e.message:"Não foi possível ler a imagem.");}finally{if(current===generation.current)setUploading(false);}}
  async function save(){if(busy||uploading)return;setBusy(true);setNotice("");try{
  const {id,name,tag,accent,photo,logo,font,layout}=brand;
- if(name.trim().length<2||name.trim().length>120){setNotice("Informe um nome comercial válido.");return;}
+ if(name.trim().length<2||name.trim().length>50){setNotice("Informe um nome comercial válido.");return;}
  const valid={id,name:name.trim(),tag,accent,photo,logo,font,layout};
  if(isLocalMode&&workspaceId)saveLocalWorkspaceBrand(workspaceId,valid);
  else if(workspaceId)await api.patch("/workspaces/"+encodeURIComponent(workspaceId)+"/brand",valid);
  else {localStorage.setItem("studio-workspace-sample:legacy:"+id,JSON.stringify(valid));}
- onSaved?.(valid);setBrand(workspaceBrand(valid.name,valid));setDirty(false);setNotice(workspaceId?"Identidade salva no seu espaço.":"Prévia salva neste navegador.");
+ onSaved?.(valid);setBrand(workspaceBrand(valid.name,valid));setDirty(false);onDirty?.(false);setNotice(workspaceId?"Identidade salva no seu espaço.":"Prévia salva neste navegador.");
  }catch(error){setNotice(error.response?.status===404?"Espaço não disponível.":error.response?.status===400?"Confira os dados e o tamanho das imagens.":"Não foi possível salvar a identidade.");}finally{setBusy(false);}}
  return <section className="integrated-editor" aria-label="Editor de identidade do espaço">
  <div className="integrated-editor-controls"><span className="platform-eyebrow">IDENTIDADE VISUAL</span><h2>Sua marca no perfil público</h2>
  <p>O perfil público usa o mesmo visual desta prévia. Envie suas próprias imagens.</p>
- <label>Modelo<select className="ui-field" value={brand.id} disabled={busy||uploading} onChange={e=>{const t=themes.find(b=>b.id===e.target.value);if(t){setBrand(p=>({...p,...t}));setDirty(true);setNotice("");}}}>{themes.map(b=><option value={b.id} key={b.id}>{b.label}</option>)}</select></label>
+ <label>Modelo<select className="ui-field" value={brand.id} disabled={busy||uploading} onChange={e=>{const t=themes.find(b=>b.id===e.target.value);if(t){setBrand(p=>({...p,...t}));setDirty(true);onDirty?.(true);setNotice("");}}}>{themes.map(b=><option value={b.id} key={b.id}>{b.label}</option>)}</select></label>
  <label>Nome comercial<input className="ui-field" maxLength={50} disabled={busy} value={brand.name} onChange={e=>change("name",e.target.value)}/></label>
  <label>Slogan<input className="ui-field" maxLength={90} disabled={busy} value={brand.tag} onChange={e=>change("tag",e.target.value)}/></label>
  <label>Cor principal<input type="color" disabled={busy} value={brand.accent} onChange={e=>change("accent",e.target.value)}/></label>
