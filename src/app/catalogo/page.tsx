@@ -3,6 +3,7 @@ import {useEffect,useState} from "react";
 import Link from "next/link";
 import ExperienceShell from "../components/ExperienceShell";
 import api from "../../lib/api";
+import { legacyBookingEnabled } from "../../lib/booking-policy";
 export default function Catalog(){
  const [data,setData]=useState({services:[],professionals:[]}),[status,setStatus]=useState("loading");
  async function load(){
@@ -20,6 +21,6 @@ export default function Catalog(){
    {!data.services.length&&<p className="text-stone-300">Nenhum serviço cadastrado ainda.</p>}
    <div className="space-y-3">{data.services.map(s=><article key={s.id} className="rounded-xl border border-stone-700 p-4"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold">{s.name}</h3><p className="font-semibold text-[#eab77a]">{(s.priceCents/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p></div><p className="mt-2 text-sm text-stone-300">{s.durationMinutes} minutos</p></article>)}</div>
   </section><section><h2 className="mb-3 font-bold text-xl">Equipe</h2>{!data.professionals.length&&<p className="text-stone-300">Nenhum profissional cadastrado ainda.</p>}<div className="grid gap-3 sm:grid-cols-2">{data.professionals.map(p=><article key={p.id} className="rounded-xl border border-stone-700 p-4"><h3 className="font-bold">{p.name}</h3></article>)}</div></section>
-  <p className="text-sm text-stone-300">A reserva individual por profissional ainda não está disponível.</p><Link href="/agendamento" className="ui-primary">Consultar horários</Link></div>}
+  <p className="text-sm text-stone-300">A reserva individual por profissional ainda não está disponível.</p>{legacyBookingEnabled ? <Link href="/agendamento" className="ui-primary">Consultar horários</Link> : <p role="status">Agendamentos ainda não habilitados.</p>}</div>}
  </ExperienceShell>;
 }

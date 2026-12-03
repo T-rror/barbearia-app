@@ -14,11 +14,11 @@ jobs:
       matrix:
         include:
           - suite: onboarding
-            api_sha: 8a5f7e85013296d943bd3ff83067833f78a8455a
+            api_sha: e541d653527933fd9f28a10cd9027a5209aafa68
           - suite: catalog
-            api_sha: 8a5f7e85013296d943bd3ff83067833f78a8455a
+            api_sha: e541d653527933fd9f28a10cd9027a5209aafa68
           - suite: booking
-            api_sha: 8a5f7e85013296d943bd3ff83067833f78a8455a
+            api_sha: e541d653527933fd9f28a10cd9027a5209aafa68
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -41,6 +41,9 @@ jobs:
       PORT: 3001
       # Real integration must use the HTTP API, not browser-local persistence.
       NEXT_PUBLIC_APP_MODE: api
+      # The onboarding suite verifies SaaS fail-closed; legacy contracts remain tested in isolated suites.
+      LEGACY_BOOKING_ENABLED: ${{ matrix.suite != 'onboarding' && 'true' || 'false' }}
+      NEXT_PUBLIC_LEGACY_BOOKING_ENABLED: ${{ matrix.suite != 'onboarding' && 'true' || 'false' }}
       NEXT_PUBLIC_API_URL: http://localhost:3001
       CORS_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
     steps:

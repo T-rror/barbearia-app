@@ -8,6 +8,7 @@ import {
   Sparkles, Store, Users,
 } from "lucide-react";
 import { isLocalMode } from "../lib/local-mode";
+import { legacyBookingEnabled } from "../lib/booking-policy";
 
 const tabs = [
   { id: "inicio", label: "Início", icon: LayoutDashboard },
@@ -88,7 +89,7 @@ export default function Home() {
         <div className="hub-panel-heading"><div><span className="hub-kicker">PONTO DE PARTIDA</span><h2>O que você quer fazer?</h2><p>Escolha uma jornada para continuar.</p></div></div>
         <div className="hub-path-grid">
           <button type="button" className="hub-path-card hub-path-customer" onClick={() => setActiveTab("cliente")}>
-            <span className="hub-path-icon"><CalendarDays size={22} /></span><span className="hub-path-tag">PARA CLIENTES</span><h3>Agendar um atendimento</h3><p>Escolha um serviço, veja os horários e acompanhe suas reservas.</p><span className="hub-path-continue">Encontrar meu horário <ArrowRight size={17} /></span>
+            <span className="hub-path-icon"><CalendarDays size={22} /></span><span className="hub-path-tag">PARA CLIENTES</span><h3>{legacyBookingEnabled ? "Agendar um atendimento" : "Conhecer serviços"}</h3><p>{legacyBookingEnabled ? "Escolha um serviço, veja os horários e acompanhe suas reservas." : "Consulte o catálogo e acesse sua conta. Reservas online ainda indisponíveis."}</p><span className="hub-path-continue">{legacyBookingEnabled ? "Encontrar meu horário" : "Ver opções"} <ArrowRight size={17} /></span>
           </button>
           <button type="button" className="hub-path-card hub-path-pro" onClick={() => setActiveTab("profissional")}>
             <span className="hub-path-icon"><Scissors size={22} /></span><span className="hub-path-tag">PARA PROFISSIONAIS</span><h3>Gerenciar a barbearia</h3><p>Configure o espaço, publique o perfil e organize sua operação.</p><span className="hub-path-continue">Ir para gestão <ArrowRight size={17} /></span>
@@ -97,7 +98,7 @@ export default function Home() {
         <div className="hub-overview-strip"><div><span><Check size={16}/></span><p><b>Perfil público</b><small>Apresente serviços e profissionais</small></p></div><div><span><Palette size={16}/></span><p><b>Identidade própria</b><small>Personalize cores e apresentação</small></p></div><div><span><Users size={16}/></span><p><b>Agenda conectada</b><small>Reservas e clientes no painel</small></p></div></div>
       </> : <>
         <div className="hub-panel-heading"><div><span className="hub-kicker">{activeTab === "cliente" ? "JORNADA DO CLIENTE" : "JORNADA PROFISSIONAL"}</span><h2>{current.title}</h2><p>{current.description}</p></div></div>
-        <div className="hub-action-grid">{current.actions.map(item => <ActionCard key={item.title} item={item} />)}</div>
+        <div className="hub-action-grid">{current.actions.filter(item => legacyBookingEnabled || item.href !== "/agendamento").map(item => <ActionCard key={item.title} item={item} />)}</div>
       </>}
     </section>
 

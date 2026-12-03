@@ -97,3 +97,20 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
  for(const w of [a,b,c]){await page.goto('/b/'+w.slug);await expect(page.getByRole('heading',{name:w.name,exact:true})).toBeVisible();await expect(page.locator('main.tenant-public')).toHaveAttribute('data-layout',w.brand.layout);await expect(page.getByText(w.brand.tag,{exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Corte '+w.name.split(' ')[0],exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();}
  await page.goto('/painel/configuracao');await page.getByLabel('Estabelecimento ativo').selectOption(a.id);await page.getByRole('button',{name:'Adicionar estabelecimento'}).click();await page.getByLabel('Nome da barbearia').fill('Delta '+suffix);await page.getByLabel('Endereço do link').fill('test-delta-'+suffix);await page.getByRole('button',{name:'Criar espaço',exact:true}).click();await expect(page.getByRole('heading',{name:'Delta '+suffix,exact:true})).toBeVisible();await expect(page.getByLabel('Estabelecimento ativo').locator('option')).toHaveCount(3);
 });
+
+ test('SaaS: neutral auth, disabled catalog CTA and no direct legacy or tenant booking',async({page,request})=>{
+   for(const path of ['/signin','/signup']){
+     await page.goto(path);
+     await expect(page.locator('.experience-logo')).toHaveText('Studio');
+     await expect(page).toHaveTitle(/Studio/);
+   }
+   await page.goto('/catalogo');
+   await expect(page.getByText('Agendamentos ainda não habilitados.',{exact:true})).toBeVisible();
+   await expect(page.getByRole('link',{name:'Consultar horários'})).toHaveCount(0);
+   for(const path of ['/agendamento','/agendamento?workspace=unknown']){
+     await page.goto(path);
+     await expect(page.getByRole('heading',{name:'Agendamentos indisponíveis'})).toBeVisible();
+     await expect(page.locator('form')).toHaveCount(0);
+   }
+   expect((await request.get(API+'/appointment/check',{params:{date:'2034-02-02',time:'09:00'}})).status()).toBe(403);
+ });

@@ -6,14 +6,15 @@ import {useRouter} from "next/navigation";
 import {CalendarDays,Gift,UserRound,Repeat2} from "lucide-react";
 import ExperienceShell from "../components/ExperienceShell";
 import api from "../../lib/api";
+import { legacyBookingEnabled } from "../../lib/booking-policy";
 
 export default function MyBookings(){
  const router=useRouter();
- const [items,setItems]=useState([]),[profile,setProfile]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[section,setSection]=useState("reservas");
+ const [items,setItems]=useState([]),[profile,setProfile]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[edit,setEdit]=useState(null),[busy,setBusy]=useState(false),[section,setSection]=useState(legacyBookingEnabled?"reservas":"perfil");
  const signout=()=>{localStorage.removeItem("token");sessionStorage.removeItem("bookingDraft");router.replace("/signin");};
  async function load(){
   setLoading(true);setError("");
-  try{const [reservations,me]=await Promise.all([api.get("/appointment/mine"),api.get("/auth/me")]);if(!Array.isArray(reservations.data))throw Error("Invalid response");setItems(reservations.data);setProfile(me.data);}
+  try{const [reservations,me]=await Promise.all([legacyBookingEnabled?api.get("/appointment/mine"):Promise.resolve({data:[]}),api.get("/auth/me")]);if(!Array.isArray(reservations.data))throw Error("Invalid response");setItems(reservations.data);setProfile(me.data);}
   catch(e){if(e.response?.status===401){signout();return;}setError("Não foi possível carregar suas informações. Tente novamente.");}
   finally{setLoading(false);}
  }
@@ -28,8 +29,8 @@ export default function MyBookings(){
   finally{setBusy(false);}
  }
  return <ExperienceShell eyebrow="Área do cliente" title="Minha conta" description="Acompanhe seus atendimentos, preferências e próximos passos.">
-  <nav className="customer-tabs" aria-label="Minha conta">{[["reservas",CalendarDays,"Reservas"],["beneficios",Gift,"Fidelidade"],["perfil",UserRound,"Perfil"]].map(([id,Icon,label])=><button type="button" key={id} aria-current={section===id?"page":undefined} onClick={()=>setSection(id)}><Icon size={17}/>{label}</button>)}</nav>
-  {loading&&<p role="status">Carregando sua conta…</p>}{error&&<div role="alert" className="mb-4 rounded-xl border border-red-900 p-3 text-red-200">{error}<button className="ui-secondary mt-3" onClick={load}>Tentar novamente</button></div>}{notice&&<p role="status" className="mb-4 text-green-800">{notice}</p>}
+  <nav className="customer-tabs" aria-label="Minha conta">{[["reservas",CalendarDays,"Reservas"],["beneficios",Gift,"Fidelidade"],["perfil",UserRound,"Perfil"]].filter(([id])=>legacyBookingEnabled||id==="perfil").map(([id,Icon,label])=><button type="button" key={id} aria-current={section===id?"page":undefined} onClick={()=>setSection(id)}><Icon size={17}/>{label}</button>)}</nav>
+  {!legacyBookingEnabled&&<p role="status">Agendamentos ainda não habilitados.</p>}{loading&&<p role="status">Carregando sua conta…</p>}{error&&<div role="alert" className="mb-4 rounded-xl border border-red-900 p-3 text-red-200">{error}<button className="ui-secondary mt-3" onClick={load}>Tentar novamente</button></div>}{notice&&<p role="status" className="mb-4 text-green-800">{notice}</p>}
   {!loading&&section==="reservas"&&<>
    <div className="mb-5 flex flex-wrap gap-3"><Link className="ui-primary" href="/agendamento">Nova reserva</Link><button className="ui-secondary" onClick={signout}>Sair</button></div>
    {!items.length&&!error&&<p className="rounded-xl border border-stone-300 bg-white p-4 text-stone-600">Você ainda não tem reservas. Escolha um serviço para começar.</p>}

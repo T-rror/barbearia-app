@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {ArrowLeft,Scissors,CalendarDays,ShieldCheck,ArrowUpRight} from "lucide-react";
 import {isLocalMode} from "../../lib/local-mode";
-export default function ExperienceShell({eyebrow,title,description,children,variant="client",brandName="Barbearia da Neguinha",homeHref="/"}) {
+export default function ExperienceShell({eyebrow,title,description,children,variant="client",brandName="Studio",homeHref="/"}) {
  const professional=variant==="professional";
  return <main className="experience-next"><header className="experience-nav"><Link href={homeHref} className="experience-logo"><span><Scissors size={22} aria-hidden="true"/></span><b>{professional?"Studio":brandName}</b></Link><Link href={homeHref} className="experience-back"><ArrowLeft size={17} aria-hidden="true"/>Início</Link></header>
  <div className="experience-grid"><aside className="experience-aside"><div className="experience-aside-top"><span>STUDIO / {professional?"PARA PROFISSIONAIS":"EXPERIÊNCIA DO CLIENTE"}</span><ArrowUpRight aria-hidden="true"/></div><div className="experience-art" aria-hidden="true"><div/><div/><div/><Scissors size={110} strokeWidth={.7}/></div><div><p className="experience-aside-title">{professional?"Faça seu negócio crescer.":"Seu tempo. Seu estilo."}</p><p>{professional?"Sua identidade, seus clientes, sua agenda.":"Reserve com tranquilidade e tenha o controle dos seus atendimentos."}</p></div><div className="experience-aside-foot"><CalendarDays size={18} aria-hidden="true"/><span>Uma experiência pensada para você</span></div></aside>

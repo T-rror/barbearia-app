@@ -7,6 +7,7 @@ import * as yup from "yup";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "../../../lib/api";
+import { legacyBookingEnabled } from "../../../lib/booking-policy";
 import ExperienceShell from "../ExperienceShell";
 import FormField from "../FormField";
 
@@ -21,7 +22,7 @@ export default function LoginForm(){
      const res=await api.post("/auth/signin",data);
      localStorage.setItem("token",res.data.accessToken);
      const me=await api.get("/auth/me");
-     if(me.data.role==="CLIENTE") router.push("/agendamento");
+     if(me.data.role==="CLIENTE") router.push(legacyBookingEnabled?"/agendamento":"/meus-agendamentos");
      else if(["ADMIN","BARBEIRO"].includes(me.data.role)) router.push("/admin");
      else throw new Error("Perfil inválido");
    }catch(e){localStorage.removeItem("token");setNotice(e.response?.status===401?"E-mail ou senha incorretos. Confira os dados e tente novamente.":"Não foi possível entrar. Tente novamente.");}
