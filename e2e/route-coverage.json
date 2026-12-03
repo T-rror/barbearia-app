@@ -49,5 +49,8 @@
   ],
   "/painel/demo": [
     "e2e/specs/workspace-demo.spec.cjs"
+  ],
+  "/b/[slug]/agendar": [
+    "e2e/integration/onboarding.spec.cjs"
   ]
 }
