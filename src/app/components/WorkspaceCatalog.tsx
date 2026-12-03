@@ -1,11 +1,11 @@
 "use client";
 import {useEffect,useState} from "react";
 import api from "../../lib/api";
-export default function WorkspaceCatalog({workspaceId}){
+export default function WorkspaceCatalog({workspaceId,onData=null}){
  const path="/workspaces/"+encodeURIComponent(workspaceId)+"/catalog";
  const [data,setData]=useState({services:[],professionals:[]}),[status,setStatus]=useState("loading"),[notice,setNotice]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [name,setName]=useState(""),[price,setPrice]=useState(""),[duration,setDuration]=useState(""),[professional,setProfessional]=useState("");
- async function load(){setStatus("loading");try{const r=await api.get(path);if(!Array.isArray(r.data.services)||!Array.isArray(r.data.professionals))throw Error("Invalid catalog");setData(r.data);setStatus("ready");}catch{setStatus("error");setError("Não foi possível carregar o catálogo deste espaço.");}}
+ async function load(){setStatus("loading");try{const r=await api.get(path);if(!Array.isArray(r.data.services)||!Array.isArray(r.data.professionals))throw Error("Invalid catalog");setData(r.data);onData?.(r.data);setStatus("ready");}catch{setStatus("error");setError("Não foi possível carregar o catálogo deste espaço.");}}
  useEffect(()=>{load();},[workspaceId]);
  async function mutate(fn,message){if(busy)return;setBusy(true);setError("");setNotice("");try{await fn();setNotice(message);await load();}catch(e){setError(e.response?.status===404?"Espaço ou item indisponível.":e.response?.status===400?"Confira os dados informados.":"Não foi possível salvar. Tente novamente.");}finally{setBusy(false);}}
  return <section aria-label="Catálogo do estabelecimento" className="space-y-4 rounded-xl border border-stone-300 p-4">

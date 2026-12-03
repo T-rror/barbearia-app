@@ -12,7 +12,7 @@ import {isTenantSlug} from "../../../lib/tenant-host.cjs";
 const normalize=v=>v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 export default function Setup(){
  const router=useRouter();
- const [items,setItems]=useState([]),[selectedId,setSelectedId]=useState(""),[creating,setCreating]=useState(false),[name,setName]=useState(""),[slug,setSlug]=useState(""),[origin,setOrigin]=useState(""),[state,setState]=useState("loading"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [catalogs,setCatalogs]=useState({}),[items,setItems]=useState([]),[selectedId,setSelectedId]=useState(""),[creating,setCreating]=useState(false),[name,setName]=useState(""),[slug,setSlug]=useState(""),[origin,setOrigin]=useState(""),[state,setState]=useState("loading"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  async function load(preferredId=selectedId){
   setState("loading");setError("");
   try{const {data}=await api.get("/workspaces/mine");if(!Array.isArray(data))throw Error("Invalid response");setItems(data);const selected=data.find(w=>w.id===preferredId)||data[0];setSelectedId(selected?.id||"");if(selected&&isLocalMode)setActiveWorkspace(selected.slug);setState("ready");}
@@ -35,8 +35,8 @@ export default function Setup(){
    {items.filter(w=>w.id===selectedId&&!creating).map(w=><article key={w.id} className="space-y-4 rounded-2xl border border-stone-300 bg-white p-5 text-stone-900">
     <div className="flex flex-wrap items-start justify-between gap-3"><div><span className="platform-eyebrow">{w.status==="PUBLISHED"?"PERFIL PUBLICADO":w.status==="SUSPENDED"?"SUSPENSO":"RASCUNHO"}</span><h2 className="mt-2 text-2xl font-bold">{w.name}</h2></div><span className="rounded-full border border-stone-300 px-3 py-1 text-sm">{w.status==="PUBLISHED"?"Visível para clientes":w.status==="SUSPENDED"?"Indisponível":"Em preparação"}</span></div>
     {w.status==="SUSPENDED"?<p role="status">Este espaço está suspenso. As operações estão indisponíveis.</p>:<>
-    <WorkspaceBrandEditor key={w.id} initial={w} workspaceId={w.id} onSaved={brand=>setItems(prev=>prev.map(item=>item.id===w.id?{...item,name:brand.name,brand}:item))}/>
-    {!isLocalMode&&<WorkspaceCatalog workspaceId={w.id}/>}
+    <WorkspaceBrandEditor key={w.id} initial={w} workspaceId={w.id} catalog={catalogs[w.id]} bookingEnabled={isLocalMode&&w.status==="PUBLISHED"} onSaved={brand=>setItems(prev=>prev.map(item=>item.id===w.id?{...item,name:brand.name,brand}:item))}/>
+    {!isLocalMode&&<WorkspaceCatalog workspaceId={w.id} onData={data=>setCatalogs(prev=>({...prev,[w.id]:data}))}/>}
     <div className="flex flex-wrap gap-2">{isLocalMode?<Link href="/admin/catalogo" className="ui-secondary">Gerenciar serviços e equipe</Link>:null}{w.status==="DRAFT"&&<button className="ui-primary" disabled={busy} onClick={()=>action(()=>api.patch("/workspaces/"+w.id+"/publish"),"Perfil publicado.")}>Publicar perfil</button>}</div>
     {w.status==="PUBLISHED"&&<><label className="block text-sm font-semibold">Link do perfil<input className="ui-field mt-2" readOnly value={origin+"/b/"+w.slug} onFocus={e=>e.target.select()}/></label><div className="flex flex-wrap gap-2"><button className="ui-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(origin+"/b/"+w.slug);setNotice("Link copiado.");}catch{setNotice("Selecione o endereço para copiar.");}}}>Copiar link</button>{!isLocalMode&&<a className="ui-secondary" href={"https://wa.me/?text="+encodeURIComponent(origin+"/b/"+w.slug)} target="_blank" rel="noopener noreferrer">Compartilhar</a>}<Link className="ui-primary" href={"/b/"+w.slug}>Ver perfil público</Link></div><p className="text-sm text-stone-600">{isLocalMode?"Perfil e reservas simulados neste navegador.":"O perfil está publicado. Reservas por estabelecimento ainda não estão habilitadas."}</p></>}
     </>}

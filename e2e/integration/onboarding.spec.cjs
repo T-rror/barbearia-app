@@ -71,7 +71,7 @@ test('tenant catalog and brand: separate workspaces, scoped edits, public active
  const wa=await space(a,'alpha'),wb=await space(b,'beta'),root=API+'/workspaces/';
  const service=await request.post(root+wa.id+'/catalog/services',{headers:a,data:{name:'Corte '+suffix,priceCents:5000,durationMinutes:40}});expect(service.status()).toBe(201);const item=await service.json();
  const prof=await request.post(root+wa.id+'/catalog/professionals',{headers:a,data:{name:'Equipe '+suffix}});expect(prof.status()).toBe(201);
- const brand={id:'urban',name:'Alpha '+suffix,tag:'QA',accent:'#234e39',photo:'/imagens/corte1.jpg',font:'sans-serif',layout:'compact'};
+ const brand={id:'urban',name:'Alpha '+suffix,tag:'QA',accent:'#234e39',photo:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2xkAAAAASUVORK5CYII=',font:'sans-serif',layout:'compact'};
  expect((await request.patch(root+wa.id+'/brand',{headers:a,data:brand})).status()).toBe(200);
  expect((await request.patch(root+wa.id+'/brand',{headers:b,data:brand})).status()).toBe(404);
  expect((await request.patch(root+wa.id+'/brand',{headers:a,data:{...brand,photo:'https://example.invalid/unsafe'}})).status()).toBe(400);
@@ -98,7 +98,7 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
  const brand={id:'urban',name,tag:'Marca '+label,accent,layout,photo,font};expect((await request.patch(root+w.id+'/brand',{headers,data:brand})).status()).toBe(200);
  expect((await request.post(root+w.id+'/catalog/services',{headers,data:{name:'Corte '+label,priceCents:5000,durationMinutes:40}})).status()).toBe(201);
  expect((await request.patch(root+w.id+'/publish',{headers})).status()).toBe(200);return {...w,brand};}
- const a=await space(owner,'Alfa','#ffffff','compact','/imagens/corte1.jpg','sans-serif'),b=await space(owner,'Beta','#000000','rounded','/imagens/corte2.jpg','Georgia, serif'),c=await space(other,'Gama','#234e39','editorial','/imagens/corte3.jpg','Georgia, serif');
+ const a=await space(owner,'Alfa','#ffffff','compact','data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2xkAAAAASUVORK5CYII=','sans-serif'),b=await space(owner,'Beta','#000000','rounded','','Georgia, serif'),c=await space(other,'Gama','#234e39','editorial','','Georgia, serif');
  await page.goto('/comece?modo=entrar');await page.getByLabel('E-mail').fill('qa-owner-'+suffix+'@example.test');await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar no portal'}).click();
  const select=page.getByLabel('Estabelecimento ativo');await expect(select).toBeVisible();await expect(select.locator('option')).toHaveCount(2);
  for(const w of [a,b,a]){await select.selectOption(w.id);await expect(page.getByRole('heading',{name:w.name,exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Corte '+w.name.split(' ')[0],exact:true})).toBeVisible();await expect(page.getByLabel('Slogan',{exact:true})).toHaveValue(w.brand.tag);}
@@ -122,4 +122,30 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
      await expect(page.locator('form')).toHaveCount(0);
    }
    expect((await request.get(API+'/appointment/check',{params:{date:'2034-02-02',time:'09:00'}})).status()).toBe(403);
+ });
+
+ test('owner uploads own cover and logo, preview matches published profile and reload',async({page,request,browser})=>{
+ const suffix=crypto.randomUUID().slice(0,10),email='brand-'+suffix+'@example.test',password='fixture-password-123',name='Marca '+suffix,slug='test-brand-'+suffix;
+ if(LIVE)await page.route('**/*',async route=>{const req=route.request();if(['POST','PATCH','PUT','DELETE'].includes(req.method())&&new URL(req.url()).origin!==API)return route.abort();return route.continue();});
+ await request.post(API+'/auth/signup',{data:{name,email,phone:'21999999999',password}});
+ const auth={Authorization:'Bearer '+(await (await request.post(API+'/auth/signin',{data:{email,password}})).json()).accessToken};
+ const w=await (await request.post(API+'/workspaces',{headers:auth,data:{name,slug}})).json();
+ await request.post(API+'/workspaces/'+w.id+'/catalog/services',{headers:auth,data:{name:'Corte próprio',priceCents:4500,durationMinutes:30}});
+ await page.goto('/comece?modo=entrar');await page.getByLabel('E-mail').fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar no portal'}).click();
+ const preview=page.getByTestId('tenant-customer-view');await expect(preview).toBeVisible();
+ const fixture=Buffer.from('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2xkAAAAASUVORK5CYII='.split(',')[1],'base64');
+ await page.getByLabel('Capa da barbearia').setInputFiles({name:'capa.png',mimeType:'image/png',buffer:fixture});
+ await expect(preview.getByAltText('Capa da barbearia')).toBeVisible();
+ await page.getByLabel('Logotipo da barbearia').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:fixture});
+ await expect(preview.getByAltText('Logotipo')).toBeVisible();
+ await page.getByLabel('Slogan').fill('Identidade exclusiva');
+ const cover=await preview.getByAltText('Capa da barbearia').getAttribute('src'),logo=await preview.getByAltText('Logotipo').getAttribute('src');
+ await page.getByRole('button',{name:'Salvar identidade'}).click();await expect(page.getByText('Identidade salva no seu espaço.')).toBeVisible();
+ await page.reload();await expect(preview.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(preview.getByAltText('Logotipo')).toHaveAttribute('src',logo);
+ await expect(preview.getByText('Corte próprio',{exact:true})).toBeVisible();await expect(preview.getByText('Corte + barba',{exact:true})).toHaveCount(0);
+ const theme=await preview.evaluate(el=>getComputedStyle(el).backgroundColor);
+ await page.getByRole('button',{name:'Publicar perfil'}).click();await expect(page.getByRole('link',{name:'Ver perfil público'})).toBeVisible();
+ const ctx=await browser.newContext();try{const client=await ctx.newPage();await client.goto(FRONT+'/b/'+slug);const pub=client.getByTestId('tenant-customer-view');await expect(pub.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(pub.getByAltText('Logotipo')).toHaveAttribute('src',logo);
+ expect(await pub.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme);await expect(pub.getByText('Identidade exclusiva',{exact:true})).toBeVisible();await expect(pub.getByRole('heading',{name:'Corte próprio'})).toBeVisible();await expect(pub.getByText('Agendamentos ainda não habilitados neste estabelecimento.')).toBeVisible();await expect(pub.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);
+ }finally{await ctx.close();}
  });
