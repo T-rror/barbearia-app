@@ -39,6 +39,7 @@ export default function LoginForm(){
      {notice&&<p role="alert" className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-200">{notice}</p>}
      <button type="submit" disabled={isSubmitting} className="ui-primary w-full">{isSubmitting?"Entrando…":"Entrar"}</button>
    </form>
+   <Link href="/recuperar-senha" className="ui-secondary mt-4">Esqueci minha senha</Link>
    <p className="mt-6 border-t border-stone-700 pt-5 text-center text-sm text-stone-300">Primeira vez aqui? <Link href={resume?"/signup?retomar=1":"/signup"} className="font-bold text-[#eab77a] underline underline-offset-4">Cadastre-se</Link></p>
  </ExperienceShell>;
 }
