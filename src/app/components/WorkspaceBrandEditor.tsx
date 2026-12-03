@@ -16,7 +16,7 @@ export default function WorkspaceBrandEditor({initial=null,workspaceId=null,onSa
  if(isLocalMode&&workspaceId)saveLocalWorkspaceBrand(workspaceId,valid);
  else if(workspaceId)await api.patch("/workspaces/"+encodeURIComponent(workspaceId)+"/brand",valid);
  else {localStorage.setItem("studio-workspace-sample:legacy:"+id,JSON.stringify(valid));}
- onSaved?.(valid);setBrand(workspaceBrand(valid.name,valid));setDirty(false);onDirty?.(false);setNotice(workspaceId?"Identidade salva no seu espaço.":"Prévia salva neste navegador.");
+ const saved={...valid,gallery:brand.gallery};onSaved?.(saved);setBrand(workspaceBrand(saved.name,saved));setDirty(false);onDirty?.(false);setNotice(workspaceId?"Identidade salva no seu espaço.":"Prévia salva neste navegador.");
  }catch(error){setNotice(error.response?.status===404?"Espaço não disponível.":error.response?.status===400?"Confira os dados e o tamanho das imagens.":"Não foi possível salvar a identidade.");}finally{setBusy(false);}}
  return <section className="integrated-editor" aria-label="Editor de identidade do espaço">
  <div className="integrated-editor-controls"><span className="platform-eyebrow">IDENTIDADE VISUAL</span><h2>Sua marca no perfil público</h2>
