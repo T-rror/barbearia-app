@@ -179,6 +179,19 @@ async function handle(config) {
     saveState(state); return item;
   }
 
+  if (parts[0] === "workspaces" && parts[2] === "catalog") {
+    const current = requireUser();
+    const item = state.workspaces.find(w => w.id === parts[1] && w.ownerId === current.id);
+    if (!item) errorResponse(config, 404, "Espaço não encontrado.");
+    if (parts.length === 3 && method === "GET") return {services:item.services.filter(s=>!s.deletedAt),professionals:item.professionals};
+    const key=parts[3]==="services"?"services":parts[3]==="professionals"?"professionals":null;
+    if(!key)errorResponse(config,404,"Catálogo indisponível.");
+    if(parts.length===4&&method==="POST"){const entry={id:uid(),active:true,...body};item[key].push(entry);saveState(state);return entry;}
+    const entry=item[key].find(v=>v.id===parts[4]&&!v.deletedAt);
+    if(!entry)errorResponse(config,404,"Item não encontrado.");
+    if(method==="PATCH"){Object.assign(entry,body);saveState(state);return {success:true};}
+    if(method==="DELETE"&&key==="services"){entry.active=false;entry.deletedAt=new Date().toISOString();saveState(state);return {success:true};}
+  }
   if (parts[0] === "catalog" && method === "GET") {
     const current = parts[1] === "admin" ? requireStaff() : null;
     const ownerWorkspace = current ? (state.workspaces.find(w => w.ownerId === current.id) || workspace) : workspace;
