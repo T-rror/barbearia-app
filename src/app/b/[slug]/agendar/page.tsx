@@ -14,7 +14,7 @@ export default function BookTenant(){
  useEffect(()=>{let active=true;api.get(root).then(({data})=>{if(!active)return;setProfile(data);if(data.bookingEnabled!==true){setState("blocked");return;}
  let draft:any={};try{draft=JSON.parse(sessionStorage.getItem(draftKey)||"{}");}catch{}
  const requested=new URLSearchParams(window.location.search).get("service");
- const s=data.services.find(s=>s.id===draft.service||s.name===requested)||data.services[0],p=data.professionals.find(p=>p.id===draft.professional)||data.professionals[0];
+ const s=data.services.find(s=>s.id===draft.service||s.id===requested)||data.services[0],p=data.professionals.find(p=>p.id===draft.professional)||data.professionals[0];
  setService(s?.id||"");setProfessional(p?.id||"");if(draft.date>=today()&&draft.date<=dateMax())setDate(draft.date);setTime(draft.time||"");setState("ready");}).catch(()=>{if(active)setState("blocked");});return()=>{active=false;};},[slug]);
  async function refresh(){if(!service||!professional||!date||state!=="ready")return;const current=++seq.current;setLoading(true);setSlots([]);try{const {data}=await api.get(root+"/availability",{params:{serviceId:service,professionalId:professional,date}});if(current===seq.current){setSlots(data.slots);setTime(t=>data.slots.includes(t)?t:"");}}catch(e){if(current===seq.current){setTime("");setError(e.response?.status===404?"Agendamento indisponível.":"Não foi possível consultar os horários.");}}finally{if(current===seq.current)setLoading(false);}}
  useEffect(()=>{refresh();return()=>{seq.current++;};},[service,professional,date,state]);
@@ -29,7 +29,7 @@ export default function BookTenant(){
  <label className="block">Data<input className="ui-field mt-2" type="date" value={date} min={today()} max={dateMax()} required disabled={busy} onChange={e=>{setTime("");setError("");setDate(e.target.value);}}/></label>
  <h2>Horários disponíveis</h2>{loading?<p role="status">Consultando horários…</p>:slots.length===0?<p>Não há horários disponíveis para essa data.</p>:<div className={styles.options}>{slots.map(t=><button type="button" key={t} aria-pressed={time===t} disabled={busy} onClick={()=>setTime(t)}>{t}</button>)}</div>}
  {error&&<p role="alert">{error}</p>}<p className={styles.note}>Horário de Brasília · reservas para os próximos 30 dias.</p>
- <button className={styles.cta} disabled={!slots.includes(time)||loading||busy} type="submit">{busy?"Confirmando…":"Confirmar agendamento"}</button>
+ <button className={styles.cta} disabled={!slots.includes(time)||loading||busy} aria-disabled={!slots.includes(time)||loading||busy} type="submit">{busy?"Confirmando…":"Confirmar agendamento"}</button>
  </form>}
  </div></main>;
 }
