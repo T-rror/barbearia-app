@@ -20,7 +20,7 @@ const journeys = {
     title: "Seu próximo atendimento começa aqui.",
     description: "Escolha um serviço, encontre um horário e acompanhe suas reservas em um só lugar.",
     actions: [
-      { icon: Store, title: "Conhecer a barbearia", text: "Veja os serviços, profissionais e informações do espaço.", href: "/b/barbearia-da-neguinha", label: "Abrir perfil" },
+      { icon: Store, title: "Conhecer a barbearia", text: "Veja os serviços, profissionais e informações do espaço.", href: isLocalMode ? "/b/barbearia-da-neguinha" : "/catalogo", label: isLocalMode ? "Abrir perfil" : "Ver catálogo" },
       { icon: CalendarDays, title: "Fazer uma reserva", text: "Escolha o serviço e o horário que funcionam para você.", href: "/agendamento", label: "Agendar horário", primary: true },
       { icon: Clock3, title: "Minhas reservas", text: "Consulte seu histórico, remarque ou cancele um atendimento.", href: "/meus-agendamentos", label: "Ver minha conta" },
     ],
@@ -30,8 +30,8 @@ const journeys = {
     description: "Configure seu espaço, publique seu perfil e cuide da agenda e dos clientes.",
     actions: [
       { icon: Sparkles, title: "Começar configuração", text: "Crie sua conta profissional e prepare o espaço para publicar.", href: "/comece", label: "Configurar espaço", primary: true },
-      { icon: LayoutDashboard, title: "Abrir painel", text: "Acompanhe agenda, clientes e resultados do negócio.", href: "/signin", label: "Entrar no painel" },
-      { icon: Settings2, title: "Catálogo e equipe", text: "Gerencie os serviços e profissionais da barbearia.", href: "/admin/catalogo", label: "Gerenciar catálogo" },
+      { icon: LayoutDashboard, title: "Abrir painel", text: "Entre no portal para acessar e publicar seu espaço.", href: "/comece?modo=entrar", label: "Entrar no painel" },
+      { icon: Settings2, title: "Catálogo e equipe", text: isLocalMode ? "Gerencie serviços e profissionais simulados." : "O catálogo por estabelecimento ainda não está disponível.", href: isLocalMode ? "/admin/catalogo" : "/comece?modo=entrar", label: isLocalMode ? "Gerenciar catálogo" : "Acessar meu espaço" },
     ],
   },
 };
