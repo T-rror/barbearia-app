@@ -167,5 +167,23 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
  await expect(page).toHaveURL(/\/signin\?retomar=1$/);await page.getByLabel('E-mail').fill(customerEmail);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await expect(page).toHaveURL(new RegExp('/b/'+slug+'/agendar$'));await expect(page.getByRole('button',{name:'09:00',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:'Confirmar agendamento'}).click();await expect(page.getByRole('heading',{name:'Agendamento realizado!'})).toBeVisible();
  await page.getByRole('link',{name:'Minhas reservas'}).click();await page.getByRole('button',{name:'Reservas',exact:true}).click();await expect(page.getByText('Piloto '+suffix+' · Corte piloto')).toBeVisible();
- const bookings=await (await request.get(API+'/workspaces/'+w.id+'/bookings',{headers:owner})).json();expect(bookings).toHaveLength(1);
+ await page.getByRole('button',{name:'Remarcar',exact:true}).click();await page.getByLabel('Nova data').fill(date);await page.getByLabel('Novo horário').selectOption('10:00');await page.getByRole('button',{name:'Confirmar remarcação'}).click();await expect(page.getByText('Reserva remarcada.',{exact:true})).toBeVisible();
+ const bookings=await (await request.get(API+'/workspaces/'+w.id+'/bookings',{headers:owner})).json();expect(bookings).toHaveLength(1);expect(new Date(bookings[0].startAt).toISOString()).toBe(date+'T13:00:00.000Z');
+ });
+
+ test('owner dashboard uses real scoped cash and persists expenses on reload',async({page,request})=>{
+ test.skip(LIVE,'Cash mutations only against isolated PostgreSQL.');
+ const suffix=crypto.randomUUID().slice(0,12),email='ops-'+suffix+'@example.test',password='fixture-password-123';
+ await request.post(API+'/auth/signup',{data:{name:'Owner QA',email,phone:'21999999999',password}});
+ const owner={Authorization:'Bearer '+(await (await request.post(API+'/auth/signin',{data:{email,password}})).json()).accessToken};
+ const a=await (await request.post(API+'/workspaces',{headers:owner,data:{name:'Alfa '+suffix,slug:'alpha-'+suffix}})).json(),b=await (await request.post(API+'/workspaces',{headers:owner,data:{name:'Beta '+suffix,slug:'beta-'+suffix}})).json();
+ await page.goto('/comece?modo=entrar');await page.getByLabel('E-mail').fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar no portal'}).click();
+ await page.goto('/admin?workspace='+a.id);await page.getByRole('button',{name:'Financeiro',exact:true}).click();
+ await page.getByLabel('Descrição',{exact:true}).fill('Material QA');await page.getByLabel('Valor (R$)',{exact:true}).fill('12,50');await page.getByRole('button',{name:'Registrar despesa',exact:true}).click();
+ await expect(page.getByText('Operação registrada.',{exact:true})).toBeVisible();await expect(page.getByText('Material QA ·',{exact:false})).toBeVisible();
+ await page.reload();await page.getByRole('button',{name:'Financeiro',exact:true}).click();await expect(page.getByText('Material QA ·',{exact:false})).toBeVisible();
+ await page.getByLabel('Estabelecimento ativo').selectOption(b.id);await page.getByRole('button',{name:'Financeiro',exact:true}).click();await expect(page.getByText('Nenhuma movimentação registrada.',{exact:true})).toBeVisible();await expect(page.getByText('Material QA ·',{exact:false})).toHaveCount(0);
+ await page.getByLabel('Estabelecimento ativo').selectOption(a.id);await page.getByRole('button',{name:'Financeiro',exact:true}).click();await expect(page.getByText('Material QA ·',{exact:false})).toBeVisible();
+ await page.getByRole('button',{name:'Estornar registro'}).click();await page.getByLabel('Motivo do ajuste').fill('Teste de ajuste');page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Confirmar ajuste'}).click();await expect(page.getByText('Estornado',{exact:true})).toBeVisible();await expect(page.getByText('Teste de ajuste ·',{exact:false})).toBeVisible();
+ const day=new Date(Date.now()-3*3600000).toISOString().slice(0,10);const result=await request.get(API+'/workspaces/'+a.id+'/operations',{headers:owner,params:{from:day,to:day}});expect((await result.json()).cash.netCents).toBe(0);
  });
