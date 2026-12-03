@@ -43,7 +43,7 @@ export default function Setup(){
     {w.status==="PUBLISHED"&&<><label className="block text-sm font-semibold">Link do perfil<input className="ui-field mt-2" readOnly value={origin+"/b/"+w.slug} onFocus={e=>e.target.select()}/></label><div className="flex flex-wrap gap-2"><button className="ui-secondary" onClick={async()=>{try{await navigator.clipboard.writeText(origin+"/b/"+w.slug);setNotice("Link copiado.");}catch{setNotice("Selecione o endereço para copiar.");}}}>Copiar link</button>{!isLocalMode&&<a className="ui-secondary" href={"https://wa.me/?text="+encodeURIComponent(origin+"/b/"+w.slug)} target="_blank" rel="noopener noreferrer">Compartilhar</a>}<Link className="ui-primary" href={"/b/"+w.slug}>Ver perfil público</Link></div><p className="text-sm text-stone-600">{isLocalMode?"Perfil e reservas simulados neste navegador.":w.bookingEnabled?"O perfil está publicado. Agenda do piloto habilitada.":"O perfil está publicado. Reservas desativadas."}</p></>}
     </>}
    </article>)}
-   <div className="flex flex-wrap gap-3"><Link className="ui-primary" href="/admin">Abrir agenda e painel</Link><button className="ui-secondary" onClick={()=>{localStorage.removeItem("token");sessionStorage.removeItem("bookingDraft");router.replace("/comece");}}>Sair</button></div>
+   <div className="flex flex-wrap gap-3"><Link className="ui-primary" href="/admin">Abrir agenda e painel</Link><Link className="ui-secondary" href="/conta/seguranca">Alterar senha</Link><button className="ui-secondary" onClick={()=>{localStorage.removeItem("token");sessionStorage.removeItem("bookingDraft");router.replace("/comece");}}>Sair</button></div>
   </div>}
  </ExperienceShell>;
 }
