@@ -37,7 +37,7 @@ test('published professional: correct entry, login, owner isolation, persistent 
  await page.getByRole('button',{name:'Criar conta profissional'}).click();await expect(page).toHaveURL(/\/painel\/configuracao$/);
  await page.getByLabel('Nome da barbearia').fill('Barber QA '+suffix);await page.getByLabel('Endereço do link').fill(slug);await page.getByRole('button',{name:'Criar espaço'}).click();await expect(page.getByText('RASCUNHO',{exact:true})).toBeVisible();
  const auth=await headers(page);expect((await request.get(API+'/catalog/admin/services',{headers:auth})).status()).toBe(403);expect((await request.get(API+'/appointment',{headers:auth})).status()).toBe(403);
- await expect(page.getByRole('region',{name:'Catálogo do estabelecimento'})).toBeVisible();await expect(page.getByText('Agenda do estabelecimento em preparação.')).toBeVisible();
+ await expect(page.getByRole('region',{name:'Catálogo do estabelecimento'})).toBeVisible();await expect(page.getByRole('region',{name:'Agenda do estabelecimento'})).toBeVisible();
  await page.getByLabel('Slogan',{exact:true}).fill('Slogan QA');await page.getByRole('button',{name:'Salvar identidade'}).click();await expect(page.getByText('Identidade salva no seu espaço.')).toBeVisible();
  const service='Corte QA '+suffix,professional='Profissional QA '+suffix;
  await page.getByLabel('Nome do serviço',{exact:true}).fill(service);await page.getByLabel('Preço (R$)').fill('50');await page.getByLabel('Duração (minutos)').fill('40');await page.getByRole('button',{name:'Cadastrar serviço'}).click();await expect(page.getByRole('heading',{name:service})).toBeVisible();

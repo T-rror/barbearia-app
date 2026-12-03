@@ -9,7 +9,7 @@ export default function WorkspaceCatalog({workspaceId,onData=null}){
  useEffect(()=>{load();},[workspaceId]);
  async function mutate(fn,message){if(busy)return;setBusy(true);setError("");setNotice("");try{await fn();setNotice(message);await load();}catch(e){setError(e.response?.status===404?"Espaço ou item indisponível.":e.response?.status===400?"Confira os dados informados.":"Não foi possível salvar. Tente novamente.");}finally{setBusy(false);}}
  return <section aria-label="Catálogo do estabelecimento" className="space-y-4 rounded-xl border border-stone-300 p-4">
- <h3 className="text-xl font-bold">Catálogo e equipe</h3><p className="text-sm text-stone-600">Os itens são exclusivos deste espaço. A agenda por profissional ainda não está habilitada.</p>
+ <h3 className="text-xl font-bold">Catálogo e equipe</h3><p className="text-sm text-stone-600">Os itens são exclusivos deste espaço. A agenda utiliza os serviços e profissionais ativos deste espaço.</p>
  {error&&<p role="alert" className="text-red-700">{error}</p>}{notice&&<p role="status" className="text-green-800">{notice}</p>}
  {status==="loading"&&<p role="status">Carregando catálogo…</p>}{status==="error"&&<button className="ui-secondary" onClick={load}>Tentar novamente</button>}
  {status==="ready"&&<>
