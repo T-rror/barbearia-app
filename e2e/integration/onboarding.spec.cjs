@@ -53,3 +53,29 @@ test('real API: CORS accepts configured origin only, unauthenticated access reje
  expect((await request.post(API+'/workspaces',{data:{name:'Invalid',slug:'valid-slug'}})).status()).toBe(401);
  expect((await request.get(API+'/workspaces/mine',{headers:{Authorization:'Bearer invalid'}})).status()).toBe(401);
 });
+
+test('tenant catalog and brand: separate workspaces, scoped edits, public active fields only',async({request})=>{
+ const suffix=crypto.randomUUID().slice(0,12),password='fixture-password-123';
+ async function account(label){const email=label+'-'+suffix+'@example.test';expect((await request.post(API+'/auth/signup',{data:{name:label,email,phone:'21999999999',password}})).status()).toBe(201);const login=await request.post(API+'/auth/signin',{data:{email,password}});expect(login.status()).toBe(201);return {Authorization:'Bearer '+(await login.json()).accessToken};}
+ const a=await account('owner-a'),b=await account('owner-b');
+ async function space(headers,label){const r=await request.post(API+'/workspaces',{headers,data:{name:label,slug:'test-'+label+'-'+suffix}});expect(r.status()).toBe(201);return await r.json();}
+ const wa=await space(a,'alpha'),wb=await space(b,'beta'),root=API+'/workspaces/';
+ const service=await request.post(root+wa.id+'/catalog/services',{headers:a,data:{name:'Corte '+suffix,priceCents:5000,durationMinutes:40}});expect(service.status()).toBe(201);const item=await service.json();
+ const prof=await request.post(root+wa.id+'/catalog/professionals',{headers:a,data:{name:'Equipe '+suffix}});expect(prof.status()).toBe(201);
+ const brand={id:'urban',name:'Alpha '+suffix,tag:'QA',accent:'#234e39',photo:'/imagens/corte1.jpg',font:'sans-serif',layout:'compact'};
+ expect((await request.patch(root+wa.id+'/brand',{headers:a,data:brand})).status()).toBe(200);
+ expect((await request.patch(root+wa.id+'/brand',{headers:b,data:brand})).status()).toBe(404);
+ expect((await request.patch(root+wa.id+'/brand',{headers:a,data:{...brand,photo:'https://example.invalid/unsafe'}})).status()).toBe(400);
+ expect((await request.get(root+wa.id+'/catalog',{headers:b})).status()).toBe(404);
+ expect((await request.patch(root+wb.id+'/catalog/services/'+item.id,{headers:b,data:{active:false}})).status()).toBe(404);
+ expect((await request.post(root+wa.id+'/catalog/services',{headers:b,data:{name:'No',priceCents:0,durationMinutes:40}})).status()).toBe(404);
+ expect(await (await request.get(root+wb.id+'/catalog',{headers:b})).json()).toEqual({services:[],professionals:[]});
+ expect((await request.get(API+'/public/barbershops/'+wa.slug)).status()).toBe(404);
+ expect((await request.patch(root+wa.id+'/publish',{headers:a})).status()).toBe(200);
+ const profile=await (await request.get(API+'/public/barbershops/'+wa.slug)).json();
+ expect(profile).toMatchObject({name:brand.name,slug:wa.slug,bookingEnabled:false,brand,services:[{id:item.id,name:item.name,priceCents:5000,durationMinutes:40}]});
+ expect(profile).not.toHaveProperty('memberships');expect(profile.services[0]).not.toHaveProperty('workspaceId');
+ expect((await (await request.get(API+'/catalog/services')).json()).some(s=>s.id===item.id)).toBe(false);
+ expect((await request.patch(root+wa.id+'/catalog/services/'+item.id,{headers:a,data:{active:false}})).status()).toBe(200);
+ expect((await (await request.get(API+'/public/barbershops/'+wa.slug)).json()).services??[]).toEqual([]);
+});
