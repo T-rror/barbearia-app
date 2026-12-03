@@ -38,6 +38,6 @@ export default function Start(){
    {mode==="signup"&&field("confirm","Confirmar senha","password","new-password")}
    {error&&<p role="alert" className="text-sm text-red-300">{error}</p>}
    <button className="ui-primary w-full" disabled={busy}>{busy?"Carregando…":mode==="signup"?"Criar conta profissional":"Entrar no portal"}</button>
-  </form><p className="mt-5 text-sm text-stone-300">{isLocalMode?"Modo local ativo: conta e configurações ficam salvas neste navegador.":"Sua conta e seu espaço serão salvos no serviço conectado."}</p>
+  </form>{mode==="signin"&&<Link href="/recuperar-senha" className="ui-secondary mt-4">Esqueci minha senha</Link>}<p className="mt-5 text-sm text-stone-300">{isLocalMode?"Modo local ativo: conta e configurações ficam salvas neste navegador.":"Sua conta e seu espaço serão salvos no serviço conectado."}</p>
  </ExperienceShell>;
 }
