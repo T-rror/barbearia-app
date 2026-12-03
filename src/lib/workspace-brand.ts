@@ -7,6 +7,7 @@ export const themes=[
 ];
 export const COVER_LIMIT=220000,LOGO_LIMIT=80000;
 export function safeImage(value:unknown,limit:number){
+ if(value==="/imagens/hero.jpg"&&limit===COVER_LIMIT||value==="/imagens/neew-logo.jpg"&&limit===LOGO_LIMIT)return value as string;
  return typeof value==="string"&&value.length<=limit&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:"";
 }
 export function workspaceBrand(name:string,stored?:any){
