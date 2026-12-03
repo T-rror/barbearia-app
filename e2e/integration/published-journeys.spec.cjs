@@ -1,0 +1,62 @@
+const {test,expect}=require('@playwright/test');
+const {randomUUID}=require('node:crypto');
+const API='https://barbearia-api-preview-mateus-projects-4fb9ed17.vercel.app';
+const FRONT='https://barbearia-app-preview-mateus-projects-4fb9ed17.vercel.app';
+const password='fixture-password-123';
+test.skip(process.env.TEST_VERCEL_PREVIEW!=='1','Only runs against the explicitly isolated published preview.');
+async function guard(page){await page.route('**/*',async route=>{const req=route.request();if(['POST','PATCH','PUT','DELETE'].includes(req.method())&&new URL(req.url()).origin!==API)return route.abort();return route.continue();});}
+async function headers(page){return {Authorization:'Bearer '+await page.evaluate(()=>localStorage.getItem('token'))};}
+test('published SaaS customer: signup, profile, booking denied, logout and login',async({page,request})=>{
+ await guard(page);const email='qa-'+randomUUID()+'@example.test',name='Cliente QA',phone='21999999999';
+ await page.goto('/signup');
+ await expect(page.locator('.experience-logo')).toHaveText('Studio');
+ for(const [label,value] of [['Nome',name],['Telefone',phone],['E-mail',email],['Senha',password],['Confirmar senha',password]])await page.getByLabel(label,{exact:true}).fill(value);
+ await page.getByRole('button',{name:'Criar Conta',exact:true}).click();await expect(page).toHaveURL(/\/meus-agendamentos$/);
+ const auth=await headers(page),me=await request.get(API+'/auth/me',{headers:auth});
+ expect(me.status()).toBe(200);expect(await me.json()).toMatchObject({name,email,phone,role:'CLIENTE'});expect(await me.json()).not.toHaveProperty('password');
+ await expect(page.getByText(phone,{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Nova reserva'})).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Reservas',exact:true})).toBeVisible();
+ const date='2034-02-02',time='09:00';
+ expect((await request.get(API+'/appointment/by-date/'+date)).status()).toBe(403);
+ expect((await request.get(API+'/appointment/check',{params:{date,time}})).status()).toBe(403);
+ expect((await request.get(API+'/appointment/mine',{headers:auth})).status()).toBe(403);
+ expect((await request.post(API+'/appointment',{headers:auth,data:{date,time,service:'corte'}})).status()).toBe(403);
+ await page.goto('/agendamento');await expect(page.getByRole('heading',{name:'Agendamentos indisponíveis'})).toBeVisible();
+ await page.goto('/meus-agendamentos');await page.getByRole('button',{name:'Sair da conta',exact:true}).click();await expect(page).toHaveURL(/\/signin$/);
+ expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
+ await expect(page.locator('.experience-logo')).toHaveText('Studio');
+ await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill('wrong-password');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page.getByRole('main').getByRole('alert')).toContainText('incorretos');
+ await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/\/meus-agendamentos$/);
+});
+test('published professional: correct entry, login, owner isolation, persistent brand, scoped catalog and honest booking gate',async({page,request})=>{
+ await guard(page);const suffix=randomUUID().slice(0,12),email='qa-owner-'+suffix+'@example.test',slug='test-'+suffix;
+ await page.goto('/');await page.getByRole('tab',{name:'Sou profissional'}).click();await page.getByRole('link',{name:'Entrar no painel'}).click();await expect(page.getByRole('button',{name:'Entrar no portal'})).toBeVisible();
+ await page.getByRole('button',{name:'Criar conta',exact:true}).click();
+ for(const [label,value] of [['Nome','Barbeiro QA'],['Telefone','21999999999'],['E-mail',email],['Senha',password],['Confirmar senha',password]])await page.getByLabel(label,{exact:true}).fill(value);
+ await page.getByRole('button',{name:'Criar conta profissional'}).click();await expect(page).toHaveURL(/\/painel\/configuracao$/);
+ await page.getByLabel('Nome da barbearia').fill('Barber QA '+suffix);await page.getByLabel('Endereço do link').fill(slug);await page.getByRole('button',{name:'Criar espaço'}).click();await expect(page.getByText('RASCUNHO',{exact:true})).toBeVisible();
+ const auth=await headers(page);expect((await request.get(API+'/catalog/admin/services',{headers:auth})).status()).toBe(403);expect((await request.get(API+'/appointment',{headers:auth})).status()).toBe(403);
+ await expect(page.getByRole('region',{name:'Catálogo do estabelecimento'})).toBeVisible();await expect(page.getByRole('region',{name:'Agenda do estabelecimento'})).toBeVisible();
+ await page.getByLabel('Slogan',{exact:true}).fill('Slogan QA');await page.getByRole('button',{name:'Salvar identidade'}).click();await expect(page.getByText('Identidade salva no seu espaço.')).toBeVisible();
+ const service='Corte QA '+suffix,professional='Profissional QA '+suffix;
+ await page.getByLabel('Nome do serviço',{exact:true}).fill(service);await page.getByLabel('Preço (R$)').fill('50');await page.getByLabel('Duração (minutos)').fill('40');await page.getByRole('button',{name:'Cadastrar serviço'}).click();await expect(page.getByRole('heading',{name:service})).toBeVisible();
+ await page.getByLabel('Nome do profissional').fill(professional);await page.getByRole('button',{name:'Cadastrar profissional'}).click();await expect(page.getByRole('heading',{name:professional})).toBeVisible();
+ const list=await (await request.get(API+'/workspaces/mine',{headers:auth})).json();const workspace=list.find(w=>w.slug===slug);expect(workspace.brand.tag).toBe('Slogan QA');
+ const scoped=await (await request.get(API+'/workspaces/'+workspace.id+'/catalog',{headers:auth})).json();expect(scoped.services.some(s=>s.name===service)).toBe(true);
+ const otherEmail='qa-other-'+suffix+'@example.test';expect((await request.post(API+'/auth/signup',{data:{name:'Outro QA',email:otherEmail,phone:'21999999999',password}})).status()).toBe(201);const otherLogin=await request.post(API+'/auth/signin',{data:{email:otherEmail,password}});const other={Authorization:'Bearer '+(await otherLogin.json()).accessToken};
+ expect((await request.get(API+'/workspaces/'+workspace.id+'/catalog',{headers:other})).status()).toBe(404);expect((await request.patch(API+'/workspaces/'+workspace.id+'/catalog/services/'+scoped.services[0].id,{headers:other,data:{active:false}})).status()).toBe(404);
+ expect((await request.patch(API+'/workspaces/'+workspace.id+'/brand',{headers:other,data:workspace.brand})).status()).toBe(404);
+ expect((await (await request.get(API+'/catalog/services')).json()).some(s=>s.name===service)).toBe(false);
+ await page.getByRole('button',{name:'Publicar perfil'}).click();await page.getByRole('link',{name:'Ver perfil público'}).click();await expect(page).toHaveURL(FRONT+'/b/'+slug);const publicProfile=page.locator('main.tenant-public').getByTestId('tenant-customer-view');await expect(publicProfile.getByRole('heading',{name:'Barber QA '+suffix,exact:true})).toBeVisible();await expect(publicProfile.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);await expect(publicProfile.getByText('Slogan QA',{exact:true})).toBeVisible();await expect(publicProfile.getByRole('heading',{name:service})).toBeVisible();await expect(publicProfile.getByText(professional,{exact:true})).toBeVisible();
+ await page.goto('/painel/configuracao');await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/comece$/);
+ await page.getByRole('button',{name:'Já tenho conta'}).click();await page.getByLabel('E-mail').fill(email);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar no portal'}).click();await expect(page.getByRole('heading',{name:'Barber QA '+suffix,exact:true})).toBeVisible();
+});
+test('published API: invalid password types, minimum length and duplicate signup',async({request})=>{
+ const email='qa-'+randomUUID()+'@example.test',payload={name:'QA',email,phone:'21999999999'};
+ expect((await request.post(API+'/auth/signin',{data:{email,password:12345678}})).status()).toBe(400);
+ expect((await request.post(API+'/auth/signup',{data:{...payload,password:'short'}})).status()).toBe(400);
+ expect((await request.post(API+'/auth/signup',{data:{...payload,password:'a'.repeat(73)}})).status()).toBe(400);
+ const first=await request.post(API+'/auth/signup',{data:{...payload,password}});expect(first.status()).toBe(201);
+ expect((await request.post(API+'/auth/signup',{data:{...payload,password}})).status()).toBe(409);
+});

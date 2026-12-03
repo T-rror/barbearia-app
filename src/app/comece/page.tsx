@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import ExperienceShell from "../components/ExperienceShell";
@@ -10,6 +10,7 @@ export default function Start(){
  const router=useRouter();
  const [mode,setMode]=useState("signup"),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [data,setData]=useState({name:"",phone:"",email:"",password:"",confirm:""});
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get("modo")==="entrar")setMode("signin");},[]);
  const field=(key,label,type="text",autoComplete)=> <label className="block text-sm font-medium" key={key}>{label}<input className="ui-field mt-2" type={type} autoComplete={autoComplete} required value={data[key]} onChange={e=>setData({...data,[key]:e.target.value})}/></label>;
  async function submit(e){
   e.preventDefault();if(busy)return;setError("");
@@ -37,6 +38,6 @@ export default function Start(){
    {mode==="signup"&&field("confirm","Confirmar senha","password","new-password")}
    {error&&<p role="alert" className="text-sm text-red-300">{error}</p>}
    <button className="ui-primary w-full" disabled={busy}>{busy?"Carregando…":mode==="signup"?"Criar conta profissional":"Entrar no portal"}</button>
-  </form><p className="mt-5 text-sm text-stone-300">{isLocalMode?"Modo local ativo: conta e configurações ficam salvas neste navegador.":"Sua conta e seu espaço serão salvos no serviço conectado."}</p>
+  </form>{mode==="signin"&&<Link href="/recuperar-senha" className="ui-secondary mt-4">Esqueci minha senha</Link>}<p className="mt-5 text-sm text-stone-300">{isLocalMode?"Modo local ativo: conta e configurações ficam salvas neste navegador.":"Sua conta e seu espaço serão salvos no serviço conectado."}</p>
  </ExperienceShell>;
 }
