@@ -84,3 +84,11 @@
 @media(max-width:540px){.experience-grid{padding:8px 14px 30px}.experience-nav{padding:14px}.tenant-public-nav,.tenant-public-hero,.tenant-public-content{padding-inline:16px}.tenant-public-hero{grid-template-columns:1fr;gap:18px;padding-block:18px}.tenant-public-art{min-height:160px}.tenant-service-grid{grid-template-columns:1fr}.workspace-metrics{gap:7px}.workspace-metric{padding:12px}.workspace-metric p:last-child{font-size:24px}.workspace-heading{align-items:start}.workspace-appointment{grid-template-columns:70px minmax(0,1fr)}.experience-content{padding:20px}.integrated-editor-controls,.demo-setup-card{padding:16px}}
 @media(max-width:760px){.platform-path-grid{grid-template-columns:1fr}.platform-path-grid article{min-height:190px}.tenant-service-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.workspace-finance-grid{grid-template-columns:1fr}}
+
+/* Scoped public branding; foreground chosen from actual accent contrast. */
+.tenant-public .tenant-public-hero h1{font-family:var(--tenant-title-font,Georgia,serif)}
+.tenant-public .tenant-public-back,.tenant-public .tenant-service button{color:var(--tenant-on,#fff)}
+.tenant-public[data-layout="compact"] .tenant-public-hero{gap:20px;border-radius:12px}
+.tenant-public[data-layout="compact"] .tenant-public-art{min-height:190px;border-radius:8px}
+.tenant-public[data-layout="rounded"] .tenant-public-hero{border-radius:32px}
+.tenant-public[data-layout="rounded"] .tenant-public-art,.tenant-public[data-layout="rounded"] .tenant-service{border-radius:24px}
