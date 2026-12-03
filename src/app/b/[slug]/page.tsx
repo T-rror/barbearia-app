@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Scissors, CalendarDays, ArrowLeft, Clock3, ShieldCheck, ArrowRight, MapPin } from "lucide-react";
 import api from "../../../lib/api";
+import brandTools from "../../../lib/brand-demo.cjs";
 import { isLocalMode, setActiveWorkspace } from "../../../lib/local-mode";
 
 const money = cents => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -25,6 +26,10 @@ export default function PublicBarbershop() {
     return () => { active = false; };
   }, [slug, attempt]);
   const brand = item?.brand || {};
+  const accent = /^#[0-9a-fA-F]{6}$/.test(brand.accent || "") ? brand.accent : "#234e39";
+  const photo = ["/imagens/corte1.jpg","/imagens/corte2.jpg","/imagens/corte3.jpg"].includes(brand.photo) ? brand.photo : "";
+  const layout = ["compact","editorial","rounded"].includes(brand.layout) ? brand.layout : "editorial";
+  const font = brand.font === "sans-serif" ? "Arial, Helvetica, sans-serif" : "Georgia, serif";
   const services = item?.services || [];
   const professionals = item?.professionals || [];
   function book(service = "") {
@@ -32,11 +37,11 @@ export default function PublicBarbershop() {
     if (service && typeof window !== "undefined") sessionStorage.setItem("bookingDraft", JSON.stringify({ service, workspaceSlug: slug }));
     router.push("/agendamento?workspace=" + encodeURIComponent(slug));
   }
-  return <main className="tenant-public" style={{ "--tenant-accent": brand.accent || "#234e39" }}>
+  return <main className="tenant-public" data-layout={layout} style={{ "--tenant-accent": accent, "--tenant-on": brandTools.foreground(accent), "--tenant-title-font": font }}>
     <header className="tenant-public-nav"><span><Scissors size={22}/><b>{item?.name || "Barbearia"}</b></span><Link href="/"><ArrowLeft size={16}/> Início</Link></header>
     {isLocalMode&&<p className="tenant-local-note" role="status"><ShieldCheck size={15}/> Simulação local · perfil, horários e reservas são dados de teste neste navegador.</p>}
     <section className="tenant-public-hero">
-      <div className="tenant-public-art" style={brand.photo ? { backgroundImage: `linear-gradient(0deg,#15291f99,#15291f44),url(${brand.photo})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} aria-hidden="true"><Scissors size={90} strokeWidth={.6}/></div>
+      <div className="tenant-public-art" style={photo ? { backgroundImage: `linear-gradient(0deg,#15291f99,#15291f44),url(${photo})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined} aria-hidden="true"><Scissors size={90} strokeWidth={.6}/></div>
       <div><span className="platform-eyebrow">ESPAÇO PROFISSIONAL</span><h1>{item?.name || "Barbearia"}</h1><p>{brand.tag || "Seu momento de cuidado começa aqui."}</p>{brand.city&&<p className="tenant-public-location"><MapPin size={15}/>{brand.city}</p>}
         {state === "ready" && item?.bookingEnabled && !hostTenant && <button className="tenant-public-back mt-5 px-5" onClick={() => book()}>Agendar horário <ArrowRight size={17}/></button>}
       </div>
@@ -46,6 +51,7 @@ export default function PublicBarbershop() {
       {state === "notfound" && <div className="tenant-public-card"><div><h2>Este perfil não está disponível</h2><p>Confira o endereço ou volte para a página inicial.</p></div></div>}
       {state === "error" && <div role="alert" className="tenant-public-card"><div><h2>Não foi possível carregar o perfil</h2><p>Tente novamente mais tarde.</p><button className="ui-secondary mt-3" onClick={() => setAttempt(n=>n+1)}>Tentar novamente</button></div></div>}
       {state === "ready" && <>
+        {!item.bookingEnabled&&<p className="tenant-public-card" role="status">Agendamentos ainda não habilitados neste estabelecimento.</p>}
         <div className="tenant-public-section-head"><div><span className="platform-eyebrow">CARDÁPIO</span><h2>Escolha seu serviço</h2></div><CalendarDays size={22}/></div>
         {services.length ? <div className="tenant-service-grid">{services.map(service => <article className="tenant-service" key={service.id}>
           <div><h3>{service.name}</h3><p><Clock3 size={14}/>{service.durationMinutes} min</p></div><strong>{money(service.priceCents)}</strong>
