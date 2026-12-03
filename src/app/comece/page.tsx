@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {useRouter} from "next/navigation";
 import Link from "next/link";
 import ExperienceShell from "../components/ExperienceShell";
@@ -10,6 +10,7 @@ export default function Start(){
  const router=useRouter();
  const [mode,setMode]=useState("signup"),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [data,setData]=useState({name:"",phone:"",email:"",password:"",confirm:""});
+ useEffect(()=>{if(new URLSearchParams(window.location.search).get("modo")==="entrar")setMode("signin");},[]);
  const field=(key,label,type="text",autoComplete)=> <label className="block text-sm font-medium" key={key}>{label}<input className="ui-field mt-2" type={type} autoComplete={autoComplete} required value={data[key]} onChange={e=>setData({...data,[key]:e.target.value})}/></label>;
  async function submit(e){
   e.preventDefault();if(busy)return;setError("");
