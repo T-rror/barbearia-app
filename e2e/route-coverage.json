@@ -52,5 +52,14 @@
   ],
   "/b/[slug]/agendar": [
     "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/conta/seguranca": [
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/recuperar-senha": [
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/redefinir-senha": [
+    "e2e/integration/onboarding.spec.cjs"
   ]
 }
