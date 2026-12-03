@@ -19,12 +19,12 @@ export default function MyBookings(){
  }
  useEffect(()=>{if(!localStorage.getItem("token")){router.replace("/signin");return;}load();},[]);
  const completed=useMemo(()=>items.filter(item=>item.status==="CONCLUIDO"),[items]);
- const latest=useMemo(()=>[...items].filter(item=>item.status!=="CANCELADO").sort((a,b)=>`${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))[0],[items]);
+ const latest=useMemo(()=>[...items].filter(item=>item.status==="CONCLUIDO").sort((a,b)=>`${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`))[0],[items]);
  function repeat(item){sessionStorage.setItem("bookingDraft",JSON.stringify({service:item.service}));router.push("/agendamento");}
  async function change(e){
   e.preventDefault();if(busy)return;setBusy(true);setError("");setNotice("");
   try{await api.patch("/appointment/mine/"+encodeURIComponent(edit.id)+"/"+(edit.mode==="cancel"?"cancel":"reschedule"),edit.mode==="cancel"?{}:{date:edit.date,time:edit.time});setNotice(edit.mode==="cancel"?"Reserva cancelada.":"Reserva remarcada.");setEdit(null);await load();}
-  catch(e){if(e.response?.status===401){signout();return;}setError(e.response?.status===409?"Horário indisponível. Escolha outro.":"Não foi possível alterar a reserva.");}
+  catch(e){if(e.response?.status===401){signout();return;}setError(e.response?.status===409?"Horário indisponível. Escolha outro.":e.response?.status===400?"Confira a data e o horário; não é possível remarcar para o passado.":e.response?.status===404?"A reserva não está mais pendente. Atualize sua lista.":"Não foi possível alterar a reserva.");}
   finally{setBusy(false);}
  }
  return <ExperienceShell eyebrow="Área do cliente" title="Minha conta" description="Acompanhe seus atendimentos, preferências e próximos passos.">
