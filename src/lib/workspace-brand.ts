@@ -7,12 +7,12 @@ export const themes=[
 ];
 export const COVER_LIMIT=220000,LOGO_LIMIT=80000;
 export function safeImage(value:unknown,limit:number){
- if(value==="/imagens/hero.jpg"&&limit===COVER_LIMIT||value==="/imagens/neew-logo.jpg"&&limit===LOGO_LIMIT)return value as string;
+ if(value==="/imagens/hero-full.png"&&limit===COVER_LIMIT||value==="/imagens/logo.png"&&limit===LOGO_LIMIT)return value as string;
  return typeof value==="string"&&value.length<=limit&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)?value:"";
 }
 export function workspaceBrand(name:string,stored?:any){
  const t=themes.find(t=>t.id===stored?.id)||themes[0];
- return {...t,name,tag:typeof stored?.tag==="string"?stored.tag:"Seu momento de cuidado começa aqui.",accent:/^#[0-9a-fA-F]{6}$/.test(stored?.accent||"")?stored.accent:t.accent,font:["sans-serif","Georgia, serif"].includes(stored?.font)?stored.font:t.font,layout:["compact","editorial","rounded"].includes(stored?.layout)?stored.layout:t.layout,photo:safeImage(stored?.photo,COVER_LIMIT),logo:safeImage(stored?.logo,LOGO_LIMIT)};
+ return {...t,name,tag:typeof stored?.tag==="string"?stored.tag:"Seu momento de cuidado começa aqui.",accent:/^#[0-9a-fA-F]{6}$/.test(stored?.accent||"")?stored.accent:t.accent,font:["sans-serif","Georgia, serif"].includes(stored?.font)?stored.font:t.font,layout:["compact","editorial","rounded"].includes(stored?.layout)?stored.layout:t.layout,photo:safeImage(stored?.photo,COVER_LIMIT),logo:safeImage(stored?.logo,LOGO_LIMIT),gallery:Array.isArray(stored?.gallery)?['/imagens/corte1.jpg','/imagens/corte2.jpg','/imagens/corte3.jpg','/imagens/corte5.jpg'].filter(path=>stored.gallery.includes(path)):[]};
 }
 export function themeStyle(b:ReturnType<typeof workspaceBrand>){
  return {"--tenant-bg":b.bg,"--tenant-surface":b.surface,"--tenant-text":b.text,"--tenant-muted":b.muted,"--tenant-accent":b.accent,"--tenant-on":brandTools.foreground(b.accent),"--tenant-ink":brandTools.safeInk(b.accent,b.surface,b.text),"--tenant-display":b.font} as React.CSSProperties;
