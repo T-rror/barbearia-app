@@ -1,41 +1,33 @@
 const {test,expect}=require('@playwright/test');
-const {randomUUID,randomInt}=require('node:crypto');
+const {randomUUID}=require('node:crypto');
 const API='https://barbearia-api-preview-mateus-projects-4fb9ed17.vercel.app';
 const FRONT='https://barbearia-app-preview-mateus-projects-4fb9ed17.vercel.app';
 const password='fixture-password-123';
 test.skip(process.env.TEST_VERCEL_PREVIEW!=='1','Only runs against the explicitly isolated published preview.');
 async function guard(page){await page.route('**/*',async route=>{const req=route.request();if(['POST','PATCH','PUT','DELETE'].includes(req.method())&&new URL(req.url()).origin!==API)return route.abort();return route.continue();});}
 async function headers(page){return {Authorization:'Bearer '+await page.evaluate(()=>localStorage.getItem('token'))};}
-async function futureFreeDate(request){
- for(let i=0;i<20;i++){const d=new Date();d.setUTCDate(d.getUTCDate()+randomInt(60,360));const date=d.toISOString().slice(0,10);
- const response=await request.get(API+'/appointment/by-date/'+date);expect(response.status()).toBe(200);const slots=await response.json();if(!slots.some(a=>['09:00','09:40'].includes(a.time)))return date;}
- throw Error('No isolated test date with two free slots');
-}
-test('published customer: signup, profile, booking, conflict, isolation, reschedule, cancel, logout and login',async({page,request})=>{
- await guard(page);const email='qa-'+randomUUID()+'@example.test',name='Cliente QA',phone='21999999999',date=await futureFreeDate(request);let auth=null;
- try{
+test('published SaaS customer: signup, profile, booking denied, logout and login',async({page,request})=>{
+ await guard(page);const email='qa-'+randomUUID()+'@example.test',name='Cliente QA',phone='21999999999';
  await page.goto('/signup');
+ await expect(page.locator('.experience-logo')).toHaveText('Studio');
  for(const [label,value] of [['Nome',name],['Telefone',phone],['E-mail',email],['Senha',password],['Confirmar senha',password]])await page.getByLabel(label,{exact:true}).fill(value);
- await page.getByRole('button',{name:'Criar Conta',exact:true}).click();await expect(page).toHaveURL(/\/agendamento$/);auth=await headers(page);
- const me=await request.get(API+'/auth/me',{headers:auth});expect(me.status()).toBe(200);expect(await me.json()).toMatchObject({name,email,phone,role:'CLIENTE'});expect(await me.json()).not.toHaveProperty('password');
- await page.getByLabel('Data',{exact:true}).fill(date);await expect(page.getByLabel('Horário').locator('option[value="09:00"]')).toHaveCount(1);await page.getByLabel('Horário').selectOption('09:00');
- const service=await page.getByLabel('Serviço').locator('option').nth(1).getAttribute('value');expect(service).toBeTruthy();await page.getByLabel('Serviço').selectOption(service);
- await page.getByRole('button',{name:'Agendar',exact:true}).click();await expect(page.getByRole('heading',{name:'Agendamento realizado!'})).toBeVisible();
- const list=await (await request.get(API+'/appointment/mine',{headers:auth})).json();const item=list.find(a=>String(a.date).startsWith(date)&&a.time==='09:00');expect(item).toBeTruthy();
- const otherEmail='qa-'+randomUUID()+'@example.test';expect((await request.post(API+'/auth/signup',{data:{name:'Outro QA',email:otherEmail,phone,password}})).status()).toBe(201);
- const otherLogin=await request.post(API+'/auth/signin',{data:{email:otherEmail,password}});const other={Authorization:'Bearer '+(await otherLogin.json()).accessToken};
- expect(await (await request.get(API+'/appointment/mine',{headers:other})).json()).toEqual([]);
- expect((await request.patch(API+'/appointment/mine/'+item.id+'/cancel',{headers:other,data:{}})).status()).toBe(404);
- expect((await request.post(API+'/appointment',{headers:other,data:{date,time:'09:00',service}})).status()).toBe(409);
- await page.getByRole('link',{name:'Meus agendamentos'}).click();await page.getByRole('button',{name:'Perfil',exact:true}).click();await expect(page.getByText(phone,{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Fidelidade',exact:true}).click();await expect(page.getByText('atendimentos concluídos',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Reservas',exact:true}).click();await page.getByRole('button',{name:'Remarcar',exact:true}).click();await page.getByLabel('Novo horário').fill('09:40');await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page.getByText('Reserva remarcada.')).toBeVisible();
- await page.reload();await expect(page.getByText(/09:40/)).toBeVisible();await page.getByRole('button',{name:'Cancelar reserva'}).click();await page.getByRole('button',{name:'Confirmar',exact:true}).click();await expect(page.getByText('Cancelado',{exact:true})).toBeVisible();
- expect((await (await request.get(API+'/appointment/mine',{headers:auth})).json()).find(a=>a.id===item.id).status).toBe('CANCELADO');
- await page.getByRole('button',{name:'Sair',exact:true}).click();await expect(page).toHaveURL(/\/signin$/);expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
+ await page.getByRole('button',{name:'Criar Conta',exact:true}).click();await expect(page).toHaveURL(/\/meus-agendamentos$/);
+ const auth=await headers(page),me=await request.get(API+'/auth/me',{headers:auth});
+ expect(me.status()).toBe(200);expect(await me.json()).toMatchObject({name,email,phone,role:'CLIENTE'});expect(await me.json()).not.toHaveProperty('password');
+ await expect(page.getByText(phone,{exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'Nova reserva'})).toHaveCount(0);
+ await expect(page.getByText('Agendamentos ainda não habilitados.',{exact:true})).toBeVisible();
+ const date='2034-02-02',time='09:00';
+ expect((await request.get(API+'/appointment/by-date/'+date)).status()).toBe(403);
+ expect((await request.get(API+'/appointment/check',{params:{date,time}})).status()).toBe(403);
+ expect((await request.get(API+'/appointment/mine',{headers:auth})).status()).toBe(403);
+ expect((await request.post(API+'/appointment',{headers:auth,data:{date,time,service:'corte'}})).status()).toBe(403);
+ await page.goto('/agendamento');await expect(page.getByRole('heading',{name:'Agendamentos indisponíveis'})).toBeVisible();
+ await page.goto('/meus-agendamentos');await page.getByRole('button',{name:'Sair da conta',exact:true}).click();await expect(page).toHaveURL(/\/signin$/);
+ expect(await page.evaluate(()=>localStorage.getItem('token'))).toBeNull();
+ await expect(page.locator('.experience-logo')).toHaveText('Studio');
  await page.getByLabel('E-mail',{exact:true}).fill(email);await page.getByLabel('Senha',{exact:true}).fill('wrong-password');await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page.getByRole('main').getByRole('alert')).toContainText('incorretos');
- await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/\/agendamento$/);
- }finally{if(auth){const r=await request.get(API+'/appointment/mine',{headers:auth});if(r.ok())for(const item of await r.json())if(item.status==='PENDENTE'&&String(item.date).startsWith(date))await request.patch(API+'/appointment/mine/'+item.id+'/cancel',{headers:auth,data:{}});}}
+ await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/\/meus-agendamentos$/);
 });
 test('published professional: correct entry, login, owner isolation, persistent brand, scoped catalog and honest booking gate',async({page,request})=>{
  await guard(page);const suffix=randomUUID().slice(0,12),email='qa-owner-'+suffix+'@example.test',slug='test-'+suffix;
