@@ -46,12 +46,12 @@ function BarbershopSearch(){
      <input id="barbershop-search" type="search" className="ui-field" value={query} minLength={2} maxLength={80} required onChange={e=>{seq.current++;setQuery(e.target.value);setItems([]);setState("idle");setError("");}}/>
      <button className="ui-primary" type="submit" disabled={state==="loading"}>{state==="loading"?"Pesquisando…":"Pesquisar"}</button>
    </form>
-   <p role="status" className="mt-4 text-sm text-stone-300">Agendamentos ainda não habilitados.</p>
+   <p role="status" className="mt-4 text-sm text-stone-300">A disponibilidade de reservas depende de cada estabelecimento.</p>
    {state==="loading"&&<p role="status">Consultando barbearias…</p>}
    {error&&<p role="alert" className="text-red-300">{error}</p>}
    {state==="ready"&&<section aria-label="Resultados da pesquisa" className="mt-4 space-y-3">
      {!items.length&&<p>Nenhuma barbearia encontrada.</p>}
-     {items.map(item=><article key={item.slug} className="rounded-xl border border-stone-700 p-4"><h2 className="text-xl font-bold">{item.name}</h2><p className="text-sm text-stone-300">Agendamento indisponível</p><Link href={"/b/"+encodeURIComponent(item.slug)} className="ui-secondary mt-3">Ver perfil de {item.name}</Link></article>)}
+     {items.map(item=><article key={item.slug} className="rounded-xl border border-stone-700 p-4"><h2 className="text-xl font-bold">{item.name}</h2><p className="text-sm text-stone-300">{item.bookingEnabled?"Agendamento disponível":"Agendamento indisponível"}</p><Link href={"/b/"+encodeURIComponent(item.slug)} className="ui-secondary mt-3">Ver perfil de {item.name}</Link></article>)}
    </section>}
  </ExperienceShell>;
 }

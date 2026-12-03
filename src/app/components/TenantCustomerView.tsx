@@ -4,7 +4,7 @@ import {ArrowRight,CalendarDays,Clock3,Scissors,House,UserRound,Users} from "luc
 import styles from "../demo/studio.module.css";
 import {workspaceBrand,themeStyle} from "../../lib/workspace-brand";
 type Item={id:string;name:string;priceCents?:number;durationMinutes?:number;active?:boolean};
-type Props={brand:ReturnType<typeof workspaceBrand>;services?:Item[];professionals?:Item[];preview?:boolean;bookingEnabled?:boolean;onBook?:(service?:string)=>void};
+type Props={brand:ReturnType<typeof workspaceBrand>;services?:Item[];professionals?:Item[];preview?:boolean;bookingEnabled?:boolean;onBook?:(service?:string)=>void;slug?:string};
 export default function TenantCustomerView({brand,services=[],professionals=[],preview=false,bookingEnabled=false,onBook}:Props){
  const canBook=bookingEnabled&&!preview&&!!onBook;
  return <section style={themeStyle(brand)} className={styles.tenant+" "+styles.liveTenant} data-brand={brand.id} data-layout={brand.layout} data-testid="tenant-customer-view">

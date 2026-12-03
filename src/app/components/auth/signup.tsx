@@ -1,12 +1,13 @@
 // @ts-nocheck -- migrated to TypeScript; detailed typing is staged per module.
 "use client";
-import { useState } from "react";
+import { useEffect,useState } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "../../../lib/api";
+import {ownsWorkspace,bookingReturn} from "../../../lib/account-context";
 import { legacyBookingEnabled } from "../../../lib/booking-policy";
 import ExperienceShell from "../ExperienceShell";
 import FormField from "../FormField";
@@ -20,7 +21,8 @@ const schema=yup.object({
 });
 export default function SignupForm(){
  const router=useRouter();
- const [notice,setNotice]=useState("");
+ const [notice,setNotice]=useState(""),[resume,setResume]=useState(false);
+ useEffect(()=>setResume(!!bookingReturn()),[]);
  const {register,handleSubmit,formState:{errors,isSubmitting}}=useForm({resolver:yupResolver(schema)});
  async function onSubmit({confirmPassword,...data}){
    setNotice("");
@@ -29,7 +31,10 @@ export default function SignupForm(){
      const res=await api.post("/auth/signin",{email:data.email,password:data.password});
      localStorage.setItem("token",res.data.accessToken);
      const me=await api.get("/auth/me");
-     if(me.data.role==="CLIENTE") router.push(legacyBookingEnabled?"/agendamento":"/meus-agendamentos");
+     const target=bookingReturn();
+     if(target){sessionStorage.removeItem("tenantBookingReturn");router.push(target);}
+     else if(ownsWorkspace(me.data)) router.push("/painel/configuracao");
+     else if(me.data.role==="CLIENTE") router.push(legacyBookingEnabled?"/agendamento":"/meus-agendamentos");
      else if(["ADMIN","BARBEIRO"].includes(me.data.role)) router.push("/admin");
      else throw new Error("Perfil inválido");
    }catch(e){localStorage.removeItem("token");setNotice(e.response?.status===409?"Já existe uma conta com esse e-mail. Faça login para continuar.":"Não foi possível finalizar o cadastro. Tente entrar se sua conta já foi criada.");}
@@ -44,6 +49,6 @@ export default function SignupForm(){
      {notice&&<p role="alert" className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-200">{notice}</p>}
      <button type="submit" disabled={isSubmitting} className="ui-primary w-full">{isSubmitting?"Criando conta…":"Criar Conta"}</button>
    </form>
-   <p className="mt-6 border-t border-stone-700 pt-5 text-center text-sm text-stone-300">Já tem conta? <Link href="/signin" className="font-bold text-[#eab77a] underline underline-offset-4">Faça login</Link></p>
+   <p className="mt-6 border-t border-stone-700 pt-5 text-center text-sm text-stone-300">Já tem conta? <Link href={resume?"/signin?retomar=1":"/signin"} className="font-bold text-[#eab77a] underline underline-offset-4">Faça login</Link></p>
  </ExperienceShell>;
 }

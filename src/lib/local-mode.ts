@@ -133,7 +133,7 @@ async function handle(config) {
     if (!matches) errorResponse(config, 401, "E-mail ou senha incorretos.");
     return { accessToken: makeToken(account), role: account.role };
   }
-  if (parts[0] === "auth" && parts[1] === "me" && method === "GET") return publicUser(requireUser());
+  if (parts[0] === "auth" && parts[1] === "me" && method === "GET") {const user=requireUser();return {...publicUser(user),memberships:state.workspaces.filter(w=>w.ownerId===user.id&&w.status!=="SUSPENDED").map(w=>({role:"OWNER",workspace:{id:w.id,name:w.name,slug:w.slug}}))};}
   if (parts[0] === "auth" && parts[1] === "check-email" && method === "POST") return { exists: state.users.some(item => item.email === String(body.email || "").toLowerCase()) };
 
   if (parts[0] === "workspaces" && parts.length === 2 && parts[1] === "mine" && method === "GET") {

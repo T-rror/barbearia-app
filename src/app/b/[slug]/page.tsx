@@ -12,8 +12,8 @@ export default function PublicBarbershop(){
  useEffect(()=>{const root=process.env.NEXT_PUBLIC_ROOT_DOMAIN||"localhost";setHostTenant(window.location.hostname===String(slug)+"."+root);},[slug]);
  useEffect(()=>{let active=true;setState("loading");setItem(null);api.get("/public/barbershops/"+encodeURIComponent(String(slug))).then(({data})=>{if(active){setItem(data);setState("ready");}}).catch(e=>{if(active)setState(e.response?.status===404?"notfound":"error");});return()=>{active=false;};},[slug,attempt]);
  const brand=workspaceBrand(item?.name||"Barbearia",item?.brand);
- const canBook=isLocalMode&&state==="ready"&&item?.bookingEnabled===true&&!hostTenant;
- function book(service=""){if(!canBook)return;setActiveWorkspace(String(slug));sessionStorage.setItem("bookingDraft",JSON.stringify({service,workspaceSlug:slug}));router.push("/agendamento?workspace="+encodeURIComponent(String(slug)));}
+ const canBook=state==="ready"&&item?.bookingEnabled===true&&!hostTenant;
+ function book(service=""){if(!canBook)return;if(!isLocalMode){router.push("/b/"+encodeURIComponent(String(slug))+"/agendar"+(service?"?service="+encodeURIComponent(service):""));return;}setActiveWorkspace(String(slug));sessionStorage.setItem("bookingDraft",JSON.stringify({service,workspaceSlug:slug}));router.push("/agendamento?workspace="+encodeURIComponent(String(slug)));}
  return <main className="tenant-public tenant-public-live" data-layout={brand.layout} style={{background:brand.bg,color:brand.text}}>
   {isLocalMode&&<p className="text-center p-2 text-xs">Simulação local · dados de teste neste navegador.</p>}
   {state==="ready"?<TenantCustomerView brand={brand} services={item.services||[]} professionals={item.professionals||[]} bookingEnabled={canBook} onBook={book}/>:<div className="p-6 max-w-lg mx-auto space-y-4">

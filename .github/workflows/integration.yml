@@ -14,11 +14,11 @@ jobs:
       matrix:
         include:
           - suite: onboarding
-            api_sha: f10bb4905e45a6d40b41bd0f1138c5288bc5d051
+            api_sha: e0512264ee23a3ac8501b9889e01136d5b15d4fe
           - suite: catalog
-            api_sha: f10bb4905e45a6d40b41bd0f1138c5288bc5d051
+            api_sha: e0512264ee23a3ac8501b9889e01136d5b15d4fe
           - suite: booking
-            api_sha: f10bb4905e45a6d40b41bd0f1138c5288bc5d051
+            api_sha: e0512264ee23a3ac8501b9889e01136d5b15d4fe
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -39,6 +39,8 @@ jobs:
       REAL_API_SUITE: ${{ matrix.suite }}
       JWT_SECRET: ci-fixture-not-for-production
       PORT: 3001
+      SAAS_BOOKING_PILOT_SLUGS: '*'
+      SAAS_BOOKING_CI: 'true'
       # Real integration must use the HTTP API, not browser-local persistence.
       NEXT_PUBLIC_APP_MODE: api
       # The onboarding suite verifies SaaS fail-closed; legacy contracts remain tested in isolated suites.

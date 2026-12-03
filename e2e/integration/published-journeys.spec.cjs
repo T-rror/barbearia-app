@@ -16,7 +16,7 @@ test('published SaaS customer: signup, profile, booking denied, logout and login
  expect(me.status()).toBe(200);expect(await me.json()).toMatchObject({name,email,phone,role:'CLIENTE'});expect(await me.json()).not.toHaveProperty('password');
  await expect(page.getByText(phone,{exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Nova reserva'})).toHaveCount(0);
- await expect(page.getByText('Agendamentos ainda não habilitados.',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Reservas',exact:true})).toBeVisible();
  const date='2034-02-02',time='09:00';
  expect((await request.get(API+'/appointment/by-date/'+date)).status()).toBe(403);
  expect((await request.get(API+'/appointment/check',{params:{date,time}})).status()).toBe(403);

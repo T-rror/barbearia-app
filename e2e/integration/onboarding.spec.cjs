@@ -114,7 +114,7 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
      await expect(page).toHaveTitle(/Studio/);
    }
    await page.goto('/catalogo');
-   await expect(page.getByText('Agendamentos ainda não habilitados.',{exact:true})).toBeVisible();
+   await expect(page.getByText('A disponibilidade de reservas depende de cada estabelecimento.',{exact:true})).toBeVisible();
    await expect(page.getByRole('link',{name:'Consultar horários'})).toHaveCount(0);
    for(const path of ['/agendamento','/agendamento?workspace=unknown']){
      await page.goto(path);
@@ -148,4 +148,24 @@ test('owner switches two authorized spaces; third tenant stays isolated and publ
  const ctx=await browser.newContext();try{const client=await ctx.newPage();await client.goto(FRONT+'/b/'+slug);const pub=client.getByTestId('tenant-customer-view');await expect(pub.getByAltText('Capa da barbearia')).toHaveAttribute('src',cover);await expect(pub.getByAltText('Logotipo')).toHaveAttribute('src',logo);
  expect(await pub.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme);await expect(pub.getByText('Identidade exclusiva',{exact:true})).toBeVisible();await expect(pub.getByRole('heading',{name:'Corte próprio'})).toBeVisible();await expect(pub.getByText('Agendamentos ainda não habilitados neste estabelecimento.')).toBeVisible();await expect(pub.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);
  }finally{await ctx.close();}
+ });
+
+ test('isolated pilot: owner recognized, customer books and sees own reservation',async({page,request})=>{
+ test.skip(LIVE,'Isolated database only; do not reserve real pilot slots from CI.');
+ const suffix=crypto.randomUUID().slice(0,12),ownerEmail='owner-'+suffix+'@example.test',customerEmail='client-'+suffix+'@example.test',password='fixture-password-123',slug='test-pilot-'+suffix;
+ async function signup(email){await request.post(API+'/auth/signup',{data:{name:'Fixture',email,phone:'21999999999',password}});return {Authorization:'Bearer '+(await (await request.post(API+'/auth/signin',{data:{email,password}})).json()).accessToken};}
+ const owner=await signup(ownerEmail);await signup(customerEmail);
+ const w=await (await request.post(API+'/workspaces',{headers:owner,data:{name:'Piloto '+suffix,slug}})).json();
+ await request.post(API+'/workspaces/'+w.id+'/catalog/services',{headers:owner,data:{name:'Corte piloto',priceCents:3000,durationMinutes:30}});
+ await request.post(API+'/workspaces/'+w.id+'/catalog/professionals',{headers:owner,data:{name:'Barbeiro piloto'}});
+ await request.patch(API+'/workspaces/'+w.id+'/publish',{headers:owner});
+ expect((await request.patch(API+'/workspaces/'+w.id+'/booking-settings',{headers:owner,data:{enabled:true,open:540,close:1080,days:[0,1,2,3,4,5,6]}})).status()).toBe(200);
+ await page.goto('/signin');await page.getByLabel('E-mail').fill(ownerEmail);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();await expect(page).toHaveURL(/\/painel\/configuracao$/);
+ await page.goto('/meus-agendamentos');await expect(page.getByText('Proprietário(a) de estabelecimento',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Sair da conta'}).click();
+ await page.goto('/b/'+slug);await page.getByRole('button',{name:'Agendar horário',exact:true}).click();
+ const date=new Date(Date.now()+3*86400000).toISOString().slice(0,10);await page.getByLabel('Data',{exact:true}).fill(date);await page.getByRole('button',{name:'09:00',exact:true}).click();await page.getByRole('button',{name:'Confirmar agendamento'}).click();
+ await expect(page).toHaveURL(/\/signin\?retomar=1$/);await page.getByLabel('E-mail').fill(customerEmail);await page.getByLabel('Senha',{exact:true}).fill(password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
+ await expect(page).toHaveURL(new RegExp('/b/'+slug+'/agendar$'));await expect(page.getByRole('button',{name:'09:00',exact:true})).toHaveAttribute('aria-pressed','true');await page.getByRole('button',{name:'Confirmar agendamento'}).click();await expect(page.getByRole('heading',{name:'Agendamento realizado!'})).toBeVisible();
+ await page.getByRole('link',{name:'Minhas reservas'}).click();await page.getByRole('button',{name:'Reservas',exact:true}).click();await expect(page.getByText('Piloto '+suffix+' · Corte piloto')).toBeVisible();
+ const bookings=await (await request.get(API+'/workspaces/'+w.id+'/bookings',{headers:owner})).json();expect(bookings).toHaveLength(1);
  });
