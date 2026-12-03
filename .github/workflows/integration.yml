@@ -14,11 +14,11 @@ jobs:
       matrix:
         include:
           - suite: onboarding
-            api_sha: e58a0288578bd141e4ad059df78ba1082ba68cff
+            api_sha: 0cb74c92ecb7d280a81a66371bfade52ec0ea7a0
           - suite: catalog
-            api_sha: e58a0288578bd141e4ad059df78ba1082ba68cff
+            api_sha: 0cb74c92ecb7d280a81a66371bfade52ec0ea7a0
           - suite: booking
-            api_sha: e58a0288578bd141e4ad059df78ba1082ba68cff
+            api_sha: 0cb74c92ecb7d280a81a66371bfade52ec0ea7a0
     runs-on: ubuntu-24.04
     services:
       postgres:
