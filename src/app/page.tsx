@@ -31,7 +31,7 @@ const journeys = {
     actions: [
       { icon: Sparkles, title: "Começar configuração", text: "Crie sua conta profissional e prepare o espaço para publicar.", href: "/comece", label: "Configurar espaço", primary: true },
       { icon: LayoutDashboard, title: "Abrir painel", text: "Entre no portal para acessar e publicar seu espaço.", href: "/comece?modo=entrar", label: "Entrar no painel" },
-      { icon: Settings2, title: "Catálogo e equipe", text: isLocalMode ? "Gerencie serviços e profissionais simulados." : "O catálogo por estabelecimento ainda não está disponível.", href: isLocalMode ? "/admin/catalogo" : "/comece?modo=entrar", label: isLocalMode ? "Gerenciar catálogo" : "Acessar meu espaço" },
+      { icon: Settings2, title: "Catálogo e equipe", text: isLocalMode ? "Gerencie serviços e profissionais simulados." : "Cadastre serviços e profissionais no seu espaço.", href: isLocalMode ? "/admin/catalogo" : "/comece?modo=entrar", label: isLocalMode ? "Gerenciar catálogo" : "Acessar meu espaço" },
     ],
   },
 };
