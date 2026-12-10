@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import api from "../../../lib/api";
 import ExperienceShell from "../ExperienceShell";
 import FormField from "../FormField";
+import GoogleAuth from "./google-auth";
 
 const schema=yup.object({email:yup.string().trim().email("E-mail inválido").required("Informe seu e-mail"),password:yup.string().required("Informe sua senha")});
 export default function LoginForm(){
@@ -30,9 +31,12 @@ export default function LoginForm(){
    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
      <FormField name="email" label="E-mail" type="email" autoComplete="email" register={register} error={errors.email}/>
      <FormField name="password" label="Senha" type="password" autoComplete="current-password" register={register} error={errors.password}/>
+     <div className="-mt-2 text-right"><Link href="/esqueci-senha" className="text-sm font-semibold text-[#eab77a] underline underline-offset-4">Esqueci minha senha</Link></div>
      {notice&&<p role="alert" className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-200">{notice}</p>}
      <button type="submit" disabled={isSubmitting} className="ui-primary w-full">{isSubmitting?"Entrando…":"Entrar"}</button>
    </form>
+   <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-stone-500"><span className="h-px flex-1 bg-stone-700"/>ou<span className="h-px flex-1 bg-stone-700"/></div>
+   <GoogleAuth />
    <p className="mt-6 border-t border-stone-700 pt-5 text-center text-sm text-stone-300">Primeira vez aqui? <Link href="/signup" className="font-bold text-[#eab77a] underline underline-offset-4">Cadastre-se</Link></p>
  </ExperienceShell>;
 }

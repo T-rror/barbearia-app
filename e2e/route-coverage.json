@@ -4,11 +4,19 @@
   ],
   "/signin": [
     "e2e/specs/essential.spec.cjs",
-    "e2e/real-api/booking.spec.cjs"
+    "e2e/real-api/booking.spec.cjs",
+    "test/auth-contract.test.cjs"
   ],
   "/signup": [
     "e2e/specs/essential.spec.cjs",
-    "e2e/real-api/booking.spec.cjs"
+    "e2e/real-api/booking.spec.cjs",
+    "test/auth-contract.test.cjs"
+  ],
+  "/esqueci-senha": [
+    "test/auth-contract.test.cjs"
+  ],
+  "/redefinir-senha": [
+    "test/auth-contract.test.cjs"
   ],
   "/agendamento": [
     "e2e/specs/essential.spec.cjs",
