@@ -28,7 +28,7 @@ export default function GoogleAuth() {
         size: "large",
         shape: "rectangular",
         text: "continue_with",
-        width: 360,
+        width: Math.min(360, Math.floor(buttonRef.current.parentElement?.getBoundingClientRect().width || 360)),
       });
     };
     let script = document.getElementById("google-identity-services");
@@ -81,6 +81,7 @@ export default function GoogleAuth() {
 
   if (isLocalMode || !process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID) return null;
   return <div className="space-y-3">
+    <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-stone-500"><span className="h-px flex-1 bg-stone-700"/>ou<span className="h-px flex-1 bg-stone-700"/></div>
     <div className="flex justify-center"><div ref={buttonRef} /></div>
     {busy && <p role="status" className="text-center text-sm text-stone-300">Conectando à sua conta Google…</p>}
     {pendingCredential && <form onSubmit={submitPhone} className="space-y-3 rounded-xl border border-stone-700 bg-stone-900/60 p-4">
