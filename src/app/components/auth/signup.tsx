@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import api from "../../../lib/api";
 import ExperienceShell from "../ExperienceShell";
 import FormField from "../FormField";
+import GoogleAuth from "./google-auth";
 
 const schema=yup.object({
  name:yup.string().trim().required("Informe seu nome").max(120),
@@ -43,6 +44,7 @@ export default function SignupForm(){
      {notice&&<p role="alert" className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-200">{notice}</p>}
      <button type="submit" disabled={isSubmitting} className="ui-primary w-full">{isSubmitting?"Criando conta…":"Criar Conta"}</button>
    </form>
+   <GoogleAuth />
    <p className="mt-6 border-t border-stone-700 pt-5 text-center text-sm text-stone-300">Já tem conta? <Link href="/signin" className="font-bold text-[#eab77a] underline underline-offset-4">Faça login</Link></p>
  </ExperienceShell>;
 }
