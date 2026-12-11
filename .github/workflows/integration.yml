@@ -14,11 +14,11 @@ jobs:
       matrix:
         include:
           - suite: onboarding
-            api_sha: e58a0288578bd141e4ad059df78ba1082ba68cff
+            api_sha: 41c67792cb09c36960fd1615c13bbc75f4a2ce2e
           - suite: catalog
-            api_sha: e58a0288578bd141e4ad059df78ba1082ba68cff
+            api_sha: 41c67792cb09c36960fd1615c13bbc75f4a2ce2e
           - suite: booking
-            api_sha: e58a0288578bd141e4ad059df78ba1082ba68cff
+            api_sha: 41c67792cb09c36960fd1615c13bbc75f4a2ce2e
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -39,8 +39,14 @@ jobs:
       REAL_API_SUITE: ${{ matrix.suite }}
       JWT_SECRET: ci-fixture-not-for-production
       PORT: 3001
+      SAAS_BOOKING_PILOT_SLUGS: '*'
+      SAAS_BOOKING_CI: 'true'
       # Real integration must use the HTTP API, not browser-local persistence.
       NEXT_PUBLIC_APP_MODE: api
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ci-fixture.apps.googleusercontent.com
+      # The onboarding suite verifies SaaS fail-closed; legacy contracts remain tested in isolated suites.
+      LEGACY_BOOKING_ENABLED: ${{ matrix.suite != 'onboarding' && 'true' || 'false' }}
+      NEXT_PUBLIC_LEGACY_BOOKING_ENABLED: ${{ matrix.suite != 'onboarding' && 'true' || 'false' }}
       NEXT_PUBLIC_API_URL: http://localhost:3001
       CORS_ORIGINS: http://127.0.0.1:3000,http://localhost:3000
     steps:

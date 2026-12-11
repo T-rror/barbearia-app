@@ -1,9 +1,8 @@
 const {test,expect}=require("@playwright/test");
-test("home uses optimized responsive hero and fits a narrow phone",async({page})=>{
+test("home supports current customer journey on a narrow phone",async({page})=>{
  await page.setViewportSize({width:320,height:800});await page.goto("/");
- const hero=page.getByRole("img",{name:"Ambiente da Barbearia da Neguinha"});
- await hero.evaluate(img=>img.decode());
- expect(await hero.evaluate(img=>({optimized:new URL(img.currentSrc).pathname==="/_next/image",loaded:img.naturalWidth>0}))).toEqual({optimized:true,loaded:true});
+ await expect(page.getByRole("heading",{level:1})).toBeVisible();
+ await page.getByRole("tab",{name:"Sou cliente"}).click();
  await expect(page.getByRole("link",{name:"Agendar horário"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
 });

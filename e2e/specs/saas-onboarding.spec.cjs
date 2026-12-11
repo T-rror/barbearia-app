@@ -22,10 +22,10 @@ test('barber creates a normal account, private workspace and shares public profi
  await page.getByLabel('Nome da barbearia',{exact:true}).fill('Barbearia Teste');
  await page.getByLabel('Endereço do link',{exact:true}).fill(slug);
  await page.getByRole('button',{name:'Criar espaço',exact:true}).click();
- await expect(page.getByText('Rascunho',{exact:true})).toBeVisible();
+ await expect(page.getByText('RASCUNHO',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Publicar perfil',exact:true}).click();
- await expect(page.getByRole('link',{name:'Abrir página pública',exact:true})).toHaveAttribute('href','/b/'+slug);
- await page.getByRole('link',{name:'Abrir página pública',exact:true}).click();
+ await expect(page.getByRole('link',{name:'Ver perfil público',exact:true})).toHaveAttribute('href','/b/'+slug);
+ await page.getByRole('link',{name:'Ver perfil público',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Barbearia Teste',exact:true})).toBeVisible();
- await expect(page.getByText('Agendamentos ainda não habilitados.',{exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Agendar horário'})).toHaveCount(0);await expect(page.getByText('Serviços em preparação.',{exact:true})).toBeVisible();
 });

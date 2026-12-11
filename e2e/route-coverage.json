@@ -13,10 +13,10 @@
     "test/auth-contract.test.cjs"
   ],
   "/esqueci-senha": [
-    "test/auth-contract.test.cjs"
+    "e2e/integration/onboarding.spec.cjs"
   ],
   "/redefinir-senha": [
-    "test/auth-contract.test.cjs"
+    "e2e/integration/onboarding.spec.cjs"
   ],
   "/agendamento": [
     "e2e/specs/essential.spec.cjs",
@@ -57,5 +57,14 @@
   ],
   "/painel/demo": [
     "e2e/specs/workspace-demo.spec.cjs"
+  ],
+  "/b/[slug]/agendar": [
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/conta/seguranca": [
+    "e2e/integration/onboarding.spec.cjs"
+  ],
+  "/recuperar-senha": [
+    "e2e/integration/onboarding.spec.cjs"
   ]
 }

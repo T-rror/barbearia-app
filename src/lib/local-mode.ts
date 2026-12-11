@@ -133,7 +133,7 @@ async function handle(config) {
     if (!matches) errorResponse(config, 401, "E-mail ou senha incorretos.");
     return { accessToken: makeToken(account), role: account.role };
   }
-  if (parts[0] === "auth" && parts[1] === "me" && method === "GET") return publicUser(requireUser());
+  if (parts[0] === "auth" && parts[1] === "me" && method === "GET") {const user=requireUser();return {...publicUser(user),memberships:state.workspaces.filter(w=>w.ownerId===user.id&&w.status!=="SUSPENDED").map(w=>({role:"OWNER",workspace:{id:w.id,name:w.name,slug:w.slug}}))};}
   if (parts[0] === "auth" && parts[1] === "check-email" && method === "POST") return { exists: state.users.some(item => item.email === String(body.email || "").toLowerCase()) };
 
   if (parts[0] === "workspaces" && parts.length === 2 && parts[1] === "mine" && method === "GET") {
@@ -145,7 +145,7 @@ async function handle(config) {
     const slug = String(body.slug || "").toLowerCase();
     if (!String(body.name || "").trim() || !isTenantSlug(slug)) errorResponse(config, 400, "Confira o nome e o endereço.");
     if (getDemoProfile(slug) || !ensureSlugFree(state, slug)) errorResponse(config, 409, "Este endereço já está em uso.");
-    const item = { id: uid(), name: String(body.name).trim(), slug, timezone: "America/Sao_Paulo", status: "DRAFT", ownerId: current.id, type: "Equipe", brand: { ...workspace.brand, name: String(body.name).trim() }, services: defaultServices(), professionals: defaultProfessionals(), createdAt: new Date().toISOString() };
+    const item = { id: uid(), name: String(body.name).trim(), slug, timezone: "America/Sao_Paulo", status: "DRAFT", ownerId: current.id, type: "Equipe", brand: { id:"urban", name: String(body.name).trim(), tag:"Seu momento de cuidado começa aqui.", accent:"#F3A45B", photo:"", logo:"", font:"sans-serif", layout:"compact" }, services: defaultServices(), professionals: defaultProfessionals(), createdAt: new Date().toISOString() };
     state.workspaces.push(item); saveState(state); setActiveWorkspace(slug); return item;
   }
   if (parts[0] === "workspaces" && parts.length === 3 && parts[2] === "publish" && method === "PATCH") {
@@ -175,10 +175,23 @@ async function handle(config) {
     const current = requireUser();
     const item = state.workspaces.find(w => w.id === parts[1] && w.ownerId === current.id);
     if (!item) errorResponse(config, 404, "Espaço não encontrado.");
-    item.brand = { ...item.brand, ...body, name: item.name };
+    item.name=String(body.name||item.name).trim(); item.brand = { ...item.brand, ...body, name: item.name };
     saveState(state); return item;
   }
 
+  if (parts[0] === "workspaces" && parts[2] === "catalog") {
+    const current = requireUser();
+    const item = state.workspaces.find(w => w.id === parts[1] && w.ownerId === current.id);
+    if (!item) errorResponse(config, 404, "Espaço não encontrado.");
+    if (parts.length === 3 && method === "GET") return {services:item.services.filter(s=>!s.deletedAt),professionals:item.professionals};
+    const key=parts[3]==="services"?"services":parts[3]==="professionals"?"professionals":null;
+    if(!key)errorResponse(config,404,"Catálogo indisponível.");
+    if(parts.length===4&&method==="POST"){const entry={id:uid(),active:true,...body};item[key].push(entry);saveState(state);return entry;}
+    const entry=item[key].find(v=>v.id===parts[4]&&!v.deletedAt);
+    if(!entry)errorResponse(config,404,"Item não encontrado.");
+    if(method==="PATCH"){Object.assign(entry,body);saveState(state);return {success:true};}
+    if(method==="DELETE"&&key==="services"){entry.active=false;entry.deletedAt=new Date().toISOString();saveState(state);return {success:true};}
+  }
   if (parts[0] === "catalog" && method === "GET") {
     const current = parts[1] === "admin" ? requireStaff() : null;
     const ownerWorkspace = current ? (state.workspaces.find(w => w.ownerId === current.id) || workspace) : workspace;
@@ -255,7 +268,7 @@ export function saveLocalWorkspaceBrand(workspaceId, brand) {
   const state = read(); const current = tokenUser({ headers: { Authorization: `Bearer ${localStorage.getItem("token") || ""}` } });
   const item = state.workspaces.find(w => w.id === workspaceId && w.ownerId === current?.id);
   if (!item) throw new Error("Crie um espaço antes de personalizar a marca.");
-  item.brand = { ...item.brand, ...brand, name: item.name }; saveState(state); return item;
+  item.name=String(brand.name||item.name).trim(); item.brand = { ...item.brand, ...brand, name: item.name }; saveState(state); return item;
 }
 
 export function getLocalModeInfo() {

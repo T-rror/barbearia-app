@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import api from "../../../lib/api";
 import { isLocalMode } from "../../../lib/local-mode";
+import { googleAuthDestination } from "../../../lib/google-auth-destination.cjs";
 
-export default function GoogleAuth() {
+export default function GoogleAuth({ professional = false } = {}) {
   const router = useRouter();
   const buttonRef = useRef(null);
   const [notice, setNotice] = useState("");
@@ -59,9 +60,15 @@ export default function GoogleAuth() {
       }
       localStorage.setItem("token", result.data.accessToken);
       const me = await api.get("/auth/me");
-      if (me.data.role === "CLIENTE") router.push("/agendamento");
-      else if (["ADMIN", "BARBEIRO"].includes(me.data.role)) router.push("/admin");
-      else throw new Error("Perfil inválido");
+      const resume = new URLSearchParams(window.location.search).get("retomar") === "1";
+      const target = googleAuthDestination(me.data, {
+        professional,
+        resume,
+        returnPath: sessionStorage.getItem("tenantBookingReturn") || "",
+        legacyBooking: process.env.NEXT_PUBLIC_LEGACY_BOOKING_ENABLED === "true",
+      });
+      if (resume && target.startsWith("/b/")) sessionStorage.removeItem("tenantBookingReturn");
+      router.push(target);
     } catch {
       localStorage.removeItem("token");
       setNotice("Não foi possível entrar com Google. Confira a conta e tente novamente.");
