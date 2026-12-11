@@ -1,53 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import {useEffect,useState} from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import api from "../../lib/api";
 import ExperienceShell from "../components/ExperienceShell";
-import { isLocalMode } from "../../lib/local-mode";
-
-export default function ResetPasswordPage() {
-  const router = useRouter();
-  const [token, setToken] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmation, setConfirmation] = useState("");
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const fragment = new URLSearchParams(window.location.hash.slice(1));
-    setToken(fragment.get("token") || "");
-    window.history.replaceState(null, "", window.location.pathname);
-  }, []);
-
-  async function submit(event) {
-    event.preventDefault();
-    setError("");
-    setNotice("");
-    if (password !== confirmation) {
-      setError("As senhas não coincidem.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await api.post("/auth/reset-password", { token, newPassword: password });
-      setNotice("Senha redefinida. Você já pode entrar com a nova senha.");
-      setTimeout(() => router.replace("/signin"), 1400);
-    } catch {
-      setError("Este link é inválido ou expirou. Solicite uma nova recuperação de senha.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return <ExperienceShell eyebrow="Segurança da conta" title="Crie uma nova senha" description="O link é de uso único e expira após 20 minutos.">
-    {isLocalMode ? <div className="space-y-4"><p className="rounded-xl border border-amber-900 bg-amber-950/30 p-3 text-sm text-amber-100">A redefinição de senha requer conexão com a API e validação do link enviado por e-mail. A simulação local não acessa esses serviços.</p><Link href="/signin" className="font-bold text-[#eab77a] underline underline-offset-4">Voltar para entrar</Link></div> : !token ? <div className="space-y-4"><p role="alert" className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-200">Link de recuperação inválido ou incompleto.</p><Link href="/esqueci-senha" className="font-bold text-[#eab77a] underline underline-offset-4">Solicitar outro link</Link></div> : <form onSubmit={submit} className="space-y-4">
-      <label htmlFor="new-password" className="block text-sm font-medium text-stone-200">Nova senha<input id="new-password" name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={password} onChange={event => setPassword(event.target.value)} className="ui-field mt-2 w-full" /></label>
-      <label htmlFor="confirm-password" className="block text-sm font-medium text-stone-200">Confirme a nova senha<input id="confirm-password" name="confirmation" type="password" autoComplete="new-password" required minLength={8} maxLength={72} value={confirmation} onChange={event => setConfirmation(event.target.value)} className="ui-field mt-2 w-full" /></label>
-      {notice && <p role="status" className="rounded-xl border border-emerald-900 bg-emerald-950/40 p-3 text-sm text-emerald-200">{notice}</p>}
-      {error && <p role="alert" className="rounded-xl border border-red-900 bg-red-950/40 p-3 text-sm text-red-200">{error}</p>}
-      <button type="submit" disabled={busy} className="ui-primary w-full">{busy ? "Salvando…" : "Redefinir senha"}</button>
-    </form>}
-  </ExperienceShell>;
+export default function ResetPassword(){
+ const [token,setToken]=useState(""),[ready,setReady]=useState(false),[password,setPassword]=useState(""),[confirm,setConfirm]=useState(""),[busy,setBusy]=useState(false),[done,setDone]=useState(false),[error,setError]=useState("");
+ useEffect(()=>{const value=new URLSearchParams(window.location.hash.slice(1)).get("token")||"";setToken(value);window.history.replaceState(null,"",window.location.pathname);setReady(true);},[]);
+ async function submit(e){e.preventDefault();if(busy)return;setError("");if(password!==confirm||password.length<8||new TextEncoder().encode(password).length>72){setError("Confira as duas senhas. Use no mínimo 8 caracteres e até 72 bytes.");return;}setBusy(true);try{await api.post("/auth/reset-password",{token,newPassword:password});localStorage.removeItem("token");setToken("");setPassword("");setConfirm("");setDone(true);}catch(e){setError(e.response?.status===400?"Link inválido ou expirado. Solicite um novo link.":"Não foi possível alterar a senha. Tente novamente.");}finally{setBusy(false);}}
+ return <ExperienceShell eyebrow="Segurança" title="Defina sua nova senha" description="O link de recuperação é válido por 20 minutos e só pode ser usado uma vez.">{done?<><p role="status">Senha alterada. Entre novamente com sua nova senha.</p><Link className="ui-primary" href="/signin">Entrar</Link></>:ready&&!/^[a-f0-9]{64}$/.test(token)?<><p role="alert">Link inválido ou expirado.</p><Link className="ui-secondary" href="/recuperar-senha">Solicitar novo link</Link></>:ready?<form className="space-y-4" onSubmit={submit}><label className="block">Nova senha<input type="password" autoComplete="new-password" minLength={8} required className="ui-field mt-2" value={password} onChange={e=>setPassword(e.target.value)}/></label><label className="block">Confirmar nova senha<input type="password" autoComplete="new-password" required className="ui-field mt-2" value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button className="ui-primary w-full" disabled={busy}>{busy?"Salvando…":"Redefinir senha"}</button></form>:<p role="status">Verificando link…</p>}</ExperienceShell>;
 }

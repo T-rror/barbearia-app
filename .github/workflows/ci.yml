@@ -13,6 +13,7 @@ jobs:
     env:
       # Browser tests intercept HTTP requests; bypass the local adapter at build time.
       NEXT_PUBLIC_APP_MODE: api
+      NEXT_PUBLIC_LEGACY_BOOKING_ENABLED: 'true' # isolated mock contract tests
       NEXT_PUBLIC_API_URL: http://localhost:3001
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
