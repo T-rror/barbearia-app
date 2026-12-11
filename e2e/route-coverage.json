@@ -51,12 +51,10 @@
     "e2e/integration/onboarding.spec.cjs"
   ],
   "/demo": [
-    "e2e/specs/white-label-demo.spec.cjs",
-    "e2e/specs/growth-assistant.spec.cjs",
-    "e2e/visual/white-label.spec.cjs"
+    "e2e/specs/retired-routes.spec.cjs"
   ],
   "/painel/demo": [
-    "e2e/specs/workspace-demo.spec.cjs"
+    "e2e/specs/retired-routes.spec.cjs"
   ],
   "/b/[slug]/agendar": [
     "e2e/integration/onboarding.spec.cjs"
